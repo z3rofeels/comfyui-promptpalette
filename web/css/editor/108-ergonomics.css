@@ -849,3 +849,51 @@ dialog.pp-prompt-tools.pp-command-palette.wg-root {
 .wg-reduce-motion .wg-quickstart-pill {
   transition: none !important;
 }
+
+/* --- Model-Aware Token Budget Selector --- */
+.pp-breakdown-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pp-breakdown-head h3 {
+  margin: 0;
+}
+.pp-breakdown-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pp-token-budget-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wg-text, #f1eee8);
+  background: color-mix(in srgb, var(--wg-accent, #d49a52) 14%, var(--wg-panel-bg, #1b1e23));
+  border: 1px solid color-mix(in srgb, var(--wg-accent, #d49a52) 38%, var(--wg-border, #2a2e34));
+}
+.pp-token-budget-pill.is-over {
+  color: color-mix(in srgb, var(--wg-danger, #d86f70) 85%, var(--wg-text, #f1eee8));
+  background: color-mix(in srgb, var(--wg-danger, #d86f70) 16%, var(--wg-panel-bg, #1b1e23));
+  border-color: color-mix(in srgb, var(--wg-danger, #d86f70) 55%, var(--wg-border, #2a2e34));
+}
+.pp-token-profile-select {
+  min-height: 26px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--wg-border, #2a2e34);
+  background: var(--wg-surface, var(--wg-bg, #121417));
+  color: var(--wg-text, #f1eee8);
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+}
+.pp-token-profile-select:focus-visible {
+  outline: 2px solid var(--wg-accent, #d49a52);
+  outline-offset: 1px;
+}

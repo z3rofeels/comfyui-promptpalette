@@ -1,17 +1,17 @@
 {
-  "last_node_id": 13,
+  "last_node_id": 16,
   "last_link_id": 11,
   "nodes": [
     {
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
         390,
-        110
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        238
       ],
       "size": [
         390,
-        130
+        128
       ],
       "flags": {},
       "order": 1,
@@ -77,12 +77,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        416
       ],
       "size": [
         390,
-        90
+        88
       ],
       "flags": {},
       "order": 2,
@@ -111,12 +111,12 @@
       "id": 4,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        60
+        518,
+        80
       ],
       "size": [
-        540,
-        640
+        880,
+        620
       ],
       "flags": {},
       "order": 3,
@@ -460,7 +460,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Pine Ridge"
       },
       "widgets_values": [
         "An adult grey Russian Blue cat with green eyes sits on a wooden desk.\nThe desk is in a quiet design studio with shelves in the background.\n{The cat is centered in a medium shot.|A close-up frames the cat’s head and shoulders.}\n{Soft daylight enters from the left.|Warm studio light falls across the grey fur.}\nEditorial photography with realistic fur, natural textures, and a muted charcoal and sage palette.\nA small card at the bottom right reads \"PROMPT PALETTE\" on the first line and \"CREATE LOCALLY\" on the second line, in clean uppercase sans-serif letters.",
@@ -477,19 +478,19 @@
         "lora_mode": "auto",
         "negative_text": "worst quality, bad anatomy, watermark, jpeg artifact"
       },
-      "color": "#332617",
-      "bgcolor": "#191613"
+      "color": "#70b778",
+      "bgcolor": "#102018"
     },
     {
       "id": 6,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1110,
-        60
+        1498,
+        80
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 4,
@@ -534,7 +535,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -549,12 +550,12 @@
       "id": 7,
       "type": "KSampler",
       "pos": [
-        1110,
-        330
+        518,
+        854
       ],
       "size": [
-        340,
-        320
+        380,
+        340
       ],
       "flags": {},
       "order": 5,
@@ -618,12 +619,12 @@
       "id": 8,
       "type": "VAEDecode",
       "pos": [
-        1540,
-        80
+        998,
+        854
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 6,
@@ -661,12 +662,12 @@
       "id": 9,
       "type": "SaveImage",
       "pos": [
-        1540,
-        240
+        1378,
+        854
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 7,
@@ -701,43 +702,55 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1162,
+        112
       ],
       "flags": {},
       "order": 8,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#193328",
-      "bgcolor": "#131b17",
+      "color": "#181c18",
+      "bgcolor": "#0c0e0c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "MOSS-IMAGE SFT · Natural Caption, Dynamic Choices & Lettering",
           "note": "ComfyUI 0.42.1+ · 1024 × 1024 · 50 steps · CFG 3.0 · Euler / Simple — Showcases {choice|variants} and exact quoted typography.",
-          "color_preset": "lime",
+          "color_preset": "custom",
           "style_variant": "banner",
-          "text_size": "lg"
+          "text_size": "lg",
+          "custom_color": "#5c8d58",
+          "orientation": "horizontal",
+          "icon": "wand",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "MOSS-IMAGE SFT · Natural Caption, Dynamic Choices & Lettering",
         "ComfyUI 0.42.1+ · 1024 × 1024 · 50 steps · CFG 3.0 · Euler / Simple — Showcases {choice|variants} and exact quoted typography.",
-        "lime",
+        "custom",
         "banner",
-        "lg"
+        "lg",
+        "#5c8d58",
+        "horizontal",
+        "wand",
+        "left"
       ],
       "widgets_values_named": {
         "title": "MOSS-IMAGE SFT · Natural Caption, Dynamic Choices & Lettering",
         "note": "ComfyUI 0.42.1+ · 1024 × 1024 · 50 steps · CFG 3.0 · Euler / Simple — Showcases {choice|variants} and exact quoted typography.",
-        "color_preset": "lime",
+        "color_preset": "custom",
         "style_variant": "banner",
-        "text_size": "lg"
+        "text_size": "lg",
+        "custom_color": "#5c8d58",
+        "orientation": "horizontal",
+        "icon": "wand",
+        "text_align": "left"
       }
     },
     {
@@ -745,44 +758,56 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        566
       ],
       "size": [
-        420,
-        410
+        446,
+        390
       ],
       "flags": {},
       "order": 9,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#183038",
-      "bgcolor": "#131a1f",
+      "color": "#181818",
+      "bgcolor": "#0c0c0c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "START HERE · Regular SFT Component Files",
-          "note": "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
-          "color_preset": "cyan",
+          "note": "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
+          "color_preset": "custom",
           "style_variant": "card",
-          "text_size": "md"
+          "text_size": "md",
+          "custom_color": "#4a7c59",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "START HERE · Regular SFT Component Files",
-        "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
-        "cyan",
+        "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
+        "custom",
         "card",
-        "md"
+        "md",
+        "#4a7c59",
+        "horizontal",
+        "layers",
+        "left"
       ],
       "widgets_values_named": {
         "title": "START HERE · Regular SFT Component Files",
-        "note": "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
-        "color_preset": "cyan",
+        "note": "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_sft_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Regular SFT uses `50 steps`, `CFG 3.0`, `euler` / `simple` (do not mix with 8-step Turbo settings).",
+        "color_preset": "custom",
         "style_variant": "card",
-        "text_size": "md"
+        "text_size": "md",
+        "custom_color": "#4a7c59",
+        "orientation": "horizontal",
+        "icon": "layers",
+        "text_align": "left"
       }
     },
     {
@@ -790,56 +815,68 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        534
+        0,
+        980
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 10,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#193328",
-      "bgcolor": "#131b17",
+      "color": "transparent",
+      "bgcolor": "transparent",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "TRY THIS NOW · Alt + Click Quick-Swap",
           "note": "- Look at the `{...|...}` framing and lighting choices inside the prompt!\n- **`Alt + Click`** (or right-click → **Peek / swap token**) on any `{choice}` group to preview, reroll, or pin an option inline.",
-          "color_preset": "lime",
+          "color_preset": "custom",
           "style_variant": "sticky",
-          "text_size": "sm"
+          "text_size": "sm",
+          "custom_color": "#8fbc7b",
+          "orientation": "horizontal",
+          "icon": "spark",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "TRY THIS NOW · Alt + Click Quick-Swap",
         "- Look at the `{...|...}` framing and lighting choices inside the prompt!\n- **`Alt + Click`** (or right-click → **Peek / swap token**) on any `{choice}` group to preview, reroll, or pin an option inline.",
-        "lime",
+        "custom",
         "sticky",
-        "sm"
+        "sm",
+        "#8fbc7b",
+        "horizontal",
+        "spark",
+        "left"
       ],
       "widgets_values_named": {
         "title": "TRY THIS NOW · Alt + Click Quick-Swap",
         "note": "- Look at the `{...|...}` framing and lighting choices inside the prompt!\n- **`Alt + Click`** (or right-click → **Peek / swap token**) on any `{choice}` group to preview, reroll, or pin an option inline.",
-        "color_preset": "lime",
+        "color_preset": "custom",
         "style_variant": "sticky",
-        "text_size": "sm"
+        "text_size": "sm",
+        "custom_color": "#8fbc7b",
+        "orientation": "horizontal",
+        "icon": "spark",
+        "text_align": "left"
       }
     },
     {
       "id": 13,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 11,
@@ -853,28 +890,208 @@
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
-          "title": "Prompt Palette: MOSS SFT Caption",
+          "version": 2,
+          "title": "Prompt Palette · MOSS-IMAGE SFT CAPTION",
           "note": "",
-          "color_preset": "lime",
+          "color_preset": "custom",
           "style_variant": "text",
-          "text_size": "xl"
+          "text_size": "xl",
+          "custom_color": "#7fb069",
+          "orientation": "horizontal",
+          "icon": "wand",
+          "text_align": "left"
         }
       },
       "widgets_values": [
-        "Prompt Palette: MOSS SFT Caption",
+        "Prompt Palette · MOSS-IMAGE SFT CAPTION",
         "",
-        "lime",
+        "custom",
         "text",
-        "xl"
+        "xl",
+        "#7fb069",
+        "horizontal",
+        "wand",
+        "left"
       ],
       "widgets_values_named": {
-        "title": "Prompt Palette: MOSS SFT Caption",
+        "title": "Prompt Palette · MOSS-IMAGE SFT CAPTION",
         "note": "",
-        "color_preset": "lime",
+        "color_preset": "custom",
         "style_variant": "text",
-        "text_size": "xl"
+        "text_size": "xl",
+        "custom_color": "#7fb069",
+        "orientation": "horizontal",
+        "icon": "wand",
+        "text_align": "left"
       }
+    },
+    {
+      "id": 14,
+      "type": "LabelPal",
+      "pos": [
+        -88,
+        0
+      ],
+      "size": [
+        64,
+        1274
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "MOSS · SFT CAPTION · 50-STEP",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "tape",
+          "text_size": "md",
+          "custom_color": "#7fb069",
+          "orientation": "vertical",
+          "icon": "wand",
+          "text_align": "center"
+        }
+      },
+      "widgets_values": [
+        "MOSS · SFT CAPTION · 50-STEP",
+        "",
+        "custom",
+        "tape",
+        "md",
+        "#7fb069",
+        "vertical",
+        "wand",
+        "center"
+      ],
+      "widgets_values_named": {
+        "title": "MOSS · SFT CAPTION · 50-STEP",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "tape",
+        "text_size": "md",
+        "custom_color": "#7fb069",
+        "orientation": "vertical",
+        "icon": "wand",
+        "text_align": "center"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 15,
+      "type": "LabelPal",
+      "pos": [
+        1186,
+        -142
+      ],
+      "size": [
+        350,
+        56
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "SFT · 50 Steps · CFG 3.0 · Choices",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "pill",
+          "text_size": "sm",
+          "custom_color": "#5c8d58",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "SFT · 50 Steps · CFG 3.0 · Choices",
+        "",
+        "custom",
+        "pill",
+        "sm",
+        "#5c8d58",
+        "horizontal",
+        "sliders",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "SFT · 50 Steps · CFG 3.0 · Choices",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "pill",
+        "text_size": "sm",
+        "custom_color": "#5c8d58",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 16,
+      "type": "LabelPal",
+      "pos": [
+        1556,
+        -144
+      ],
+      "size": [
+        350,
+        60
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "OUTPUT · MOSS SFT Caption",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "bookmark",
+          "text_size": "sm",
+          "custom_color": "#7fb069",
+          "orientation": "horizontal",
+          "icon": "rocket",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "OUTPUT · MOSS SFT Caption",
+        "",
+        "custom",
+        "bookmark",
+        "sm",
+        "#7fb069",
+        "horizontal",
+        "rocket",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "OUTPUT · MOSS SFT Caption",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "bookmark",
+        "text_size": "sm",
+        "custom_color": "#7fb069",
+        "orientation": "horizontal",
+        "icon": "rocket",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
     }
   ],
   "links": [
@@ -963,60 +1180,60 @@
     {
       "title": "1 · Load MOSS SFT Components",
       "bounding": [
-        -24,
-        -18,
-        438,
-        574
+        0,
+        0,
+        446,
+        534
       ],
-      "color": "#263f52",
+      "color": "#243b27",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        456,
-        -18,
-        588,
-        744
+        490,
+        0,
+        936,
+        730
       ],
-      "color": "#5c4324",
+      "color": "#2b472e",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "3 · Flux2 Canvas",
       "bounding": [
-        1086,
-        -18,
-        388,
-        249
+        1470,
+        0,
+        436,
+        610
       ],
-      "color": "#3e3359",
+      "color": "#223828",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "4 · 50-Step SFT Sample",
       "bounding": [
-        1086,
-        252,
-        388,
-        424
+        490,
+        774,
+        436,
+        450
       ],
-      "color": "#24473d",
+      "color": "#2d4b31",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1516,
-        2,
-        448,
-        684
+        970,
+        774,
+        936,
+        500
       ],
-      "color": "#383d47",
+      "color": "#1e3223",
       "font_size": 22,
       "flags": {}
     }
@@ -1024,10 +1241,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.72,
+      "scale": 0.64,
       "offset": [
-        560,
-        220
+        144,
+        254
       ]
     },
     "prompt_palette": {

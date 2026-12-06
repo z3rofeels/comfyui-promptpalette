@@ -1,7 +1,9 @@
 import { cancelScheduledCloseInjectMenu } from "./editor/injector.js";
 import { installLoraSidecar } from "./editor/lora_sidecar.js";
 import { installStyleSelector } from "./editor/style_selector.js";
-import { installWorkspaceConfigureHook } from "./editor/workspace_generation.js";
+import { installMossLayoutStudio } from "./editor/moss_layout_studio.js";
+import { installWorkspaceConfigureHook, syncWorkspaceGeneration } from "./editor/workspace_generation.js";
+import { installRecipeParamsStrip } from "./editor/recipe_params.js";
 import { bindPromptQueueSync } from "./prompt_palette_compat.js";
 import { addSeedHistory } from "./editor/seed_fortune.js";
 import { mountLibraryFeatures } from "./editor/library_features.js";
@@ -345,8 +347,19 @@ function buildCombinatorialWidget(node, hiddenWidget) {
     const curTheme = loadTheme();
     const artistToggle = el("toggleAnimaArtistFormatting");
     if (artistToggle) artistToggle.checked = curTheme.animaArtistFormatting === true;
+    const libStudioToggle = el("toggleLibraryStudioAutocomplete");
+    if (libStudioToggle) libStudioToggle.checked = curTheme.libraryStudioAutocomplete === true;
+    const relatedMode = el("relatedTagsMode");
+    if (relatedMode) relatedMode.value = ["click", "modifier", "manual", "disabled"].includes(curTheme.relatedTagsMode) ? curTheme.relatedTagsMode : "click";
+    const relatedAfterAc = el("toggleRelatedTagsAfterAc");
+    if (relatedAfterAc) {
+      relatedAfterAc.checked = curTheme.relatedTagsAfterAutocomplete === true;
+      relatedAfterAc.disabled = curTheme.relatedTagsMode === "disabled";
+    }
     const styleToggle = el("toggleStyleSelector");
     if (styleToggle) styleToggle.checked = curTheme.styleSelectorEnabled === true;
+    const mossLayoutToggle = el("toggleMossLayout");
+    if (mossLayoutToggle) mossLayoutToggle.checked = curTheme.mossLayoutEnabled === true;
     const styleAcToggle = el("toggleStyleAutocomplete");
     if (styleAcToggle) styleAcToggle.checked = curTheme.styleAutocompleteEnabled === true;
     const styleAcMode = el("styleAutocompleteMode");
@@ -530,6 +543,9 @@ function buildCombinatorialWidget(node, hiddenWidget) {
   el("toggleStyleSelector")?.addEventListener("change", event => {
     saveTheme({ ...loadTheme(), styleSelectorEnabled: event.target.checked });
   });
+  el("toggleMossLayout")?.addEventListener("change", event => {
+    saveTheme({ ...loadTheme(), mossLayoutEnabled: event.target.checked });
+  });
   el("toggleStyleAutocomplete")?.addEventListener("change", event => {
     const cur = loadTheme();
     const enabled = event.target.checked;
@@ -553,6 +569,18 @@ function buildCombinatorialWidget(node, hiddenWidget) {
   });
   el("toggleEmptyQuickStart")?.addEventListener("change", event => {
     saveTheme({ ...loadTheme(), emptyQuickStartEnabled: event.target.checked });
+  });
+  el("toggleLibraryStudioAutocomplete")?.addEventListener("change", event => {
+    saveTheme({ ...loadTheme(), libraryStudioAutocomplete: event.target.checked });
+  });
+  el("relatedTagsMode")?.addEventListener("change", event => {
+    const mode = ["click", "modifier", "manual", "disabled"].includes(event.target.value) ? event.target.value : "click";
+    const afterAc = el("toggleRelatedTagsAfterAc");
+    if (afterAc) afterAc.disabled = mode === "disabled";
+    saveTheme({ ...loadTheme(), relatedTagsMode: mode });
+  });
+  el("toggleRelatedTagsAfterAc")?.addEventListener("change", event => {
+    saveTheme({ ...loadTheme(), relatedTagsAfterAutocomplete: event.target.checked });
   });
   detachedSettingsPopup = settingsPopup;
   const settingsBtn = action("settings");
@@ -657,6 +685,9 @@ function buildCombinatorialWidget(node, hiddenWidget) {
   });
 
   el("toggleLorasBtn").addEventListener("change", event => saveTheme({ ...loadTheme(), showLorasBtn: event.target.checked, layoutPreset: "custom" }));
+  el("toggleGenerationsBtn")?.addEventListener("change", event => {
+    saveTheme({ ...loadTheme(), showGenerationsBtn: event.target.checked, layoutPreset: "custom" });
+  });
   el("toggleImportImageBtn").addEventListener("change", event => {
     saveTheme({ ...loadTheme(), showImportImageBtn: event.target.checked, layoutPreset: "custom" });
   });
@@ -853,7 +884,7 @@ function buildCombinatorialWidget(node, hiddenWidget) {
     }
   }
 
-  let refinementController = null, recipeWorkspace = null, powerTools = null, refinementUndo = null;
+  let refinementController = null, recipeWorkspace = null, powerTools = null, refinementUndo = null, recipeParams = null;
   const preparedState = installPreparedBatchState(node, preparedWidget);
   function historyValue() {
     const workspace = node.properties?.[WORKSPACE_KEY];
@@ -916,6 +947,7 @@ function buildCombinatorialWidget(node, hiddenWidget) {
 
   function render({ recordHistory = true, deferNotify = false, dispatchSync = true } = {}) {
     recipeWorkspace?.reconcile(); recipeWorkspace?.contextChanged();
+    recipeParams?.refreshDetected?.();
     refinementController?.sourceChanged();
     findReplaceController?.refreshSource?.();
     emptyQuickStart?.sync?.();
@@ -929,6 +961,7 @@ function buildCombinatorialWidget(node, hiddenWidget) {
 
   function refreshFromHidden() {
     recipeWorkspace?.refresh();
+    recipeParams?.syncFromNode?.();
     const hasWorkspace = Boolean(recipeWorkspace?.snapshot());
     const restored = hasWorkspace ? textarea.value : promptState.restore();
     if (restored !== textarea.value) {
@@ -1199,6 +1232,30 @@ function buildCombinatorialWidget(node, hiddenWidget) {
     emptyQuickStart?.sync?.();
   };
 
+  const comboEditorWrap = frame.querySelector(".wg-editor-wrap");
+  recipeParams = installRecipeParamsStrip({
+    node,
+    host: comboEditorWrap?.parentElement || frame,
+    beforeEl: comboEditorWrap,
+    getSourceText: () => textarea.value,
+    insertSyntax: (token) => {
+      const target = recipeWorkspace?.editingSurface?.() || textarea;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? start;
+      target.value = target.value.slice(0, start) + token + target.value.slice(end);
+      target.focus({ preventScroll: true });
+      target.setSelectionRange(start + token.length, start + token.length);
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    onChange: () => {
+      syncWorkspaceGeneration(node, recipeWorkspace?.snapshot?.()?.recipe || null);
+      node._ppPromptSlots?.syncActiveSlot?.();
+      powerTools?.refresh?.();
+      node.setDirtyCanvas?.(true, true);
+    },
+  });
+  node._ppRecipeParams = recipeParams;
+
   const getComboCommandHost = () => ({
     node,
     root,
@@ -1211,6 +1268,7 @@ function buildCombinatorialWidget(node, hiddenWidget) {
     openDoctor: powerTools?.openDoctor,
     openVariations: powerTools?.openVariations,
     openLibraryManager: powerTools?.openLibraryManager,
+    openParams: () => recipeParams?.open?.(),
     toggleFieldsWorkspace: toggleComboFieldsMode,
     isFieldsActive: () => Boolean(recipeWorkspace?.isWorkspaceView?.()),
     isCombinatorial: true,
@@ -1272,14 +1330,20 @@ function buildCombinatorialWidget(node, hiddenWidget) {
       openInjectMenuAtPoint(event.clientX, event.clientY, "", textarea, render, selection.start === selection.end ? null : selection);
     },
   });
-  const loraSidecar = installLoraSidecar({ root, node, editor: textarea, beforeOpen: () => { closeSettings(); closePickerDrawer(); powerTools?.closeAllPowerPopups(); powerTools?.closeEditDrawer?.(); ioRail.close(); node?._ppStyleSelector?.close?.(); } });
+  const loraSidecar = installLoraSidecar({ root, node, editor: textarea, beforeOpen: () => { closeSettings(); closePickerDrawer(); powerTools?.closeAllPowerPopups(); powerTools?.closeEditDrawer?.(); ioRail.close(); node?._ppStyleSelector?.close?.(); node?._ppMossLayoutStudio?.close?.(); } });
   const styleSelector = installStyleSelector({
     root,
     node,
     editor: textarea,
     getNegative: () => node._ppNegativePromptState?.current?.() || "",
     setNegative: (val) => node._ppNegativePromptState?.commit?.(val || ""),
-    beforeOpen: () => { closeSettings(); closePickerDrawer(); powerTools?.closeAllPowerPopups(); powerTools?.closeEditDrawer?.(); ioRail.close(); loraSidecar.close(); },
+    beforeOpen: () => { closeSettings(); closePickerDrawer(); powerTools?.closeAllPowerPopups(); powerTools?.closeEditDrawer?.(); ioRail.close(); loraSidecar.close(); node?._ppMossLayoutStudio?.close?.(); },
+  });
+  const mossLayoutStudio = installMossLayoutStudio({
+    root,
+    node,
+    editor: textarea,
+    beforeOpen: () => { closeSettings(); closePickerDrawer(); powerTools?.closeAllPowerPopups(); powerTools?.closeEditDrawer?.(); ioRail.close(); loraSidecar.close(); styleSelector?.close?.(); },
   });
 
   let activeQuickFilter = "all";
@@ -2446,6 +2510,8 @@ function buildCombinatorialWidget(node, hiddenWidget) {
       delete node._ppPreflightBadge;
       smartPasteController?.cleanup();
       emptyQuickStart?.cleanup();
+      recipeParams?.cleanup();
+      delete node._ppRecipeParams;
       cleanupCommandPaletteShortcut();
       promptSlotsController?.cleanup();
       delete node._ppPromptSlots;
@@ -2488,6 +2554,7 @@ function buildCombinatorialWidget(node, hiddenWidget) {
       statusBar.cleanup();
       loraSidecar?.cleanup();
       styleSelector?.cleanup();
+      mossLayoutStudio?.cleanup();
       cleanupEditorContext();
       cleanupPickerContext?.();
       delete textarea.__ppExtractSelectionToWildcard;

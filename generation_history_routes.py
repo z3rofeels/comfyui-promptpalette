@@ -5,7 +5,15 @@ import time
 from aiohttp import web
 from server import PromptServer
 from .feature_store import user_store, read_json, require_same_origin, FeatureConflict
-from .generation_history import settings, index_history, media_exists, validate_image, public_record, list_generation_page
+from .generation_history import (
+    settings,
+    index_history,
+    media_exists,
+    validate_image,
+    public_record,
+    list_generation_page,
+    read_image_embedded_metadata,
+)
 
 PREFIX = '/zf-prompt-palette/api/v1/generations'
 
@@ -121,8 +129,40 @@ def register_generation_history_routes(routes):
     async def detail(request):
         record = await asyncio.to_thread(user_store(request).get, 'generations', request.match_info['media_id'])
         if not record: raise web.HTTPNotFound(text='Generation not found')
-        record['missing'] = not media_exists(record['image'], _roots())
-        return web.json_response(public_record(record))
+        roots = _roots()
+        record['missing'] = not media_exists(record['image'], roots)
+        return web.json_response(public_record(record, roots=roots))
+
+    @routes.get(PREFIX + '/{media_id}/metadata')
+    async def metadata_detail(request):
+        record = await asyncio.to_thread(user_store(request).get, 'generations', request.match_info['media_id'])
+        if not record: raise web.HTTPNotFound(text='Generation not found')
+        roots = _roots()
+        history_entry = None
+        prompt_id = record.get('prompt_id')
+        if isinstance(prompt_id, str) and prompt_id:
+            try:
+                queue = PromptServer.instance.prompt_queue
+                raw_hist = await asyncio.to_thread(queue.get_history, prompt_id=prompt_id)
+                if isinstance(raw_hist, dict):
+                    candidate = raw_hist.get(prompt_id)
+                    if isinstance(candidate, dict):
+                        history_entry = candidate
+                    elif isinstance(raw_hist.get('prompt'), (list, tuple)) or isinstance(raw_hist.get('outputs'), dict):
+                        history_entry = raw_hist
+            except Exception:
+                history_entry = None
+        embedded_info = {'embedded': {}, 'file_info': None}
+        if record.get('image'):
+            try:
+                embedded_info = await asyncio.to_thread(read_image_embedded_metadata, record['image'], roots)
+            except Exception:
+                embedded_info = {'embedded': {}, 'file_info': None}
+        return web.json_response({
+            'history_entry': history_entry,
+            'embedded': embedded_info.get('embedded') or {},
+            'file_info': embedded_info.get('file_info'),
+        })
 
     @routes.patch(PREFIX + '/{media_id}')
     async def annotate(request):

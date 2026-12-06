@@ -5,6 +5,56 @@ export function wildcardStatusText(knownCount, missingCount) {
   return [knownCount ? `${knownCount} wildcard${knownCount === 1 ? "" : "s"}` : "", missingCount ? `${missingCount} missing` : ""].filter(Boolean).join(" · ");
 }
 
+/** Format model-aware token stats for status bar badges across Editor and Combinatorial. */
+export function formatTokenBadgeSummary(stats) {
+  if (!stats) {
+    return {
+      text: "",
+      title: "Token count of the resolved prompt (visible while Preview result is open)",
+      severity: "",
+    };
+  }
+  const tokens = Number(stats.tokens) || 0;
+  if (tokens === 0) {
+    return { text: "0 tokens", title: "", severity: "" };
+  }
+  const estPrefix = stats.estimated ? "~" : "";
+  if (stats.chunked === false) {
+    const budget = Number(stats.budget || stats.limit_per_chunk) || 256;
+    const label = stats.label || "Encoder";
+    const ratio = tokens / Math.max(1, budget);
+    const severity = stats.over_budget || ratio > 1 ? "danger" : ratio >= 0.85 ? "warn" : "";
+    return {
+      text: `${estPrefix}${tokens} / ${budget} · ${label}`,
+      title: `${label} budget (${budget} tokens, unchunked). ${stats.estimated ? "Estimated offline subword count." : "Measured from tokenizer."}`,
+      severity,
+    };
+  }
+  const chunks = Number(stats.chunks) || 1;
+  const limit = Number(stats.limit_per_chunk) || 75;
+  const perChunk = Array.isArray(stats.per_chunk) ? stats.per_chunk : [];
+  const chunkWord = chunks === 1 ? "chunk" : "chunks";
+  const severity = chunks >= 3 ? "danger" : chunks === 2 ? "warn" : "";
+  const breakdown = perChunk.map((n, i) => `chunk ${i + 1}: ${n}/${limit}`).join(" \u00b7 ");
+  return {
+    text: `${estPrefix}${tokens} token${tokens === 1 ? "" : "s"} \u00b7 ${chunks} ${chunkWord}`,
+    title: chunks > 1 && breakdown
+      ? `CLIP-L splits prompts into ${limit}-token chunks. ${breakdown}`
+      : (breakdown ? `${breakdown} CLIP-L tokens` : "CLIP-L tokens"),
+    severity,
+  };
+}
+
+export function applyTokenBadgeStats(el, stats) {
+  if (!el) return;
+  const summary = formatTokenBadgeSummary(stats);
+  el.classList.remove("wg-token-warn", "wg-token-danger");
+  if (summary.severity === "danger") el.classList.add("wg-token-danger");
+  else if (summary.severity === "warn") el.classList.add("wg-token-warn");
+  el.textContent = summary.text;
+  el.title = summary.title;
+}
+
 export function statusBarMarkup({ doctor = false } = {}) {
   return `<div class="wg-footer wg-statusbar" role="group" aria-label="Prompt status">
     <div class="wg-status-left"><div class="wg-legend" data-el="legend" role="list" aria-label="Wildcard category colors"></div></div>

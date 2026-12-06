@@ -8,7 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import struct
 import time
+import zlib
 from pathlib import Path, PurePosixPath
 from threading import Lock
 
@@ -207,7 +209,19 @@ def _refinement_context(meta, workflow_node, inputs, capture_prompts, role):
                 if not isinstance(item, dict): continue
                 sm, sc = item.get('model_strength'), item.get('clip_strength')
                 if not isinstance(item.get('name'), str) or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (sm, sc)): continue
-                result['loras'].append({k: item[k] for k in ('name', 'filename', 'model_strength', 'clip_strength', 'effective_model_strength', 'effective_clip_strength', 'source', 'status') if k in item})
+                result['loras'].append({
+                    k: item[k]
+                    for k in (
+                        'name', 'filename', 'model_strength', 'clip_strength',
+                        'effective_model_strength', 'effective_clip_strength',
+                        'source', 'status', 'spatial', 'bbox_abs', 'feather',
+                        'start_percent', 'end_percent', 'denoise',
+                    )
+                    if k in item
+                })
+        spatial_plan = meta.get('spatial_lora_plan')
+        if isinstance(spatial_plan, dict) and len(json.dumps(spatial_plan, ensure_ascii=False)) <= 100000:
+            result['spatial_lora_plan'] = spatial_plan
         if meta.get('lora_mode') in ('auto', 'external', 'strip', 'bypass'):
             result['lora_mode'] = meta['lora_mode']
         selections = _selection_evidence(meta.get('branch_selections'), capture_prompts)
@@ -315,16 +329,20 @@ def trace_upstream_palette_nodes(graph: dict, start_node_id: str) -> set[str]:
 
 
 _CONDITIONING_PASSTHROUGH_TYPES = frozenset((
-    'FluxGuidance', 'ConditioningSetArea', 'ConditioningSetAreaPercentage', 'ConditioningSetAreaStrength',
+    'FluxGuidance', 'Flux2Guidance', 'LTXVConditioning', 'DifferentialDiffusion',
+    'ConditioningSetArea', 'ConditioningSetAreaPercentage', 'ConditioningSetAreaStrength',
     'ConditioningSetMask', 'ConditioningSetTimestepRange', 'ConditioningCombine', 'ConditioningConcat',
-    'ConditioningAverage', 'ControlNetApply', 'ControlNetApplyAdvanced', 'ReferenceLatent',
-    'InpaintModelConditioning', 'InstructPixToPixConditioning',
+    'ConditioningAverage', 'ConditioningSetDefaultCombine', 'ConditioningSetProperties',
+    'ConditioningSetPropertiesAndCombine', 'ControlNetApply', 'ControlNetApplyAdvanced',
+    'ReferenceLatent', 'InpaintModelConditioning', 'InstructPixToPixConditioning',
+    'PromptPaletteRegionalRefiner',
 ))
 
 
-def detect_node_channel_roles(graph: dict, start_node_id: str, *, strict=False) -> dict[str, str]:
-    """Inspect upstream sampler/guider nodes feeding start_node_id and determine if each PP node feeds positive or negative conditioning."""
-    roles = {}
+def _detect_node_channel_details(graph: dict, start_node_id: str, *, strict=False) -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Inspect upstream sampler/guider nodes feeding start_node_id and track role + slot origin."""
+    roles: dict[str, str] = {}
+    slot_kinds: dict[str, set[str]] = {}
     visited = set()
     stack = [str(start_node_id)]
     sampler_nodes = []
@@ -369,20 +387,31 @@ def detect_node_channel_roles(graph: dict, start_node_id: str, *, strict=False) 
             if node_type in PP_TYPES:
                 slots = ({'positive': {2, 4}, 'negative': {3, 5}} if node_type == 'PromptPaletteEditor'
                          else {'positive': {2, 3, 9, 11}, 'negative': {10, 12, 21, 22}})
-                # A model, CLIP, seed or raw-source socket is not evidence that
-                # the resolved prompt conditioned this image.
-                if output_slot not in (slots[role] if strict else slots['positive'] | slots['negative']):
+                # Dedicated negative Prompt Palette nodes commonly feed KSampler.negative
+                # from their main output slots (2/4) rather than negative slots (3/5).
+                allowed = (slots['positive'] | slots['negative']) if (not strict or role == 'negative') else slots[role]
+                if output_slot not in allowed:
                     continue
                 if cid not in roles:
                     roles[cid] = role
                 elif roles[cid] != role:
                     roles[cid] = 'both'
+                slot_kinds.setdefault(cid, set()).add('negative' if output_slot in slots['negative'] else 'positive')
                 continue
             c_inputs = c_node.get('inputs')
             if not isinstance(c_inputs, dict) or node_type == 'ConditioningZeroOut':
                 continue
-            if node_type.startswith(('CLIPTextEncode', 'TextEncode')):
-                for name in ('text', 'text_g', 'text_l', 'clip_l', 't5xxl', 'prompt', 'llama'):
+            if node_type == 'Reroute':
+                for r_val in c_inputs.values():
+                    if isinstance(r_val, (list, tuple)) and len(r_val) == 2 and isinstance(r_val[0], (str, int)):
+                        c_stack.append((str(r_val[0]), r_val[1]))
+                        break
+            elif node_type == 'PromptPaletteWeightController':
+                c_val = c_inputs.get('text')
+                if isinstance(c_val, (list, tuple)) and len(c_val) == 2 and isinstance(c_val[0], (str, int)):
+                    c_stack.append((str(c_val[0]), c_val[1]))
+            elif node_type.startswith(('CLIPTextEncode', 'TextEncode')) or 'TextEncode' in node_type:
+                for name in ('text', 'text_g', 'text_l', 'clip_l', 't5xxl', 'prompt', 'llama', 'positive', 'negative'):
                     c_val = c_inputs.get(name)
                     if isinstance(c_val, (list, tuple)) and len(c_val) == 2 and isinstance(c_val[0], (str, int)):
                         c_stack.append((str(c_val[0]), c_val[1]))
@@ -404,9 +433,30 @@ def detect_node_channel_roles(graph: dict, start_node_id: str, *, strict=False) 
             trace_feed(s_inputs.get('cond1'), 'positive')
             trace_feed(s_inputs.get('cond2'), 'negative')
 
+    return roles, slot_kinds
+
+
+def detect_node_channel_roles(graph: dict, start_node_id: str, *, strict=False) -> dict[str, str]:
+    """Inspect upstream sampler/guider nodes feeding start_node_id and determine if each PP node feeds positive or negative conditioning."""
+    roles, _ = _detect_node_channel_details(graph, start_node_id, strict=strict)
     return roles
 
-def _palette_meta_for_node(node_id, palette_nodes, output_palette_nodes, extra_pnginfo, palette_count):
+def _effective_palette_meta(meta):
+    """Unwrap an unambiguous 1-item batch record; multi-item batches stay batch-scoped."""
+    if not isinstance(meta, dict) or not meta:
+        return {}
+    if meta.get('batch'):
+        prompts = meta.get('prompts')
+        if isinstance(prompts, list) and len(prompts) == 1 and isinstance(prompts[0], dict):
+            merged = dict(meta)
+            merged.update(prompts[0])
+            merged['batch'] = False
+            return merged
+    return meta
+
+
+def _palette_meta_for_node(node_id, palette_nodes, output_palette_nodes, extra_pnginfo, palette_count,
+                           workflow_node=None, api_node=None):
     out_meta = output_palette_nodes.get(node_id) if isinstance(output_palette_nodes, dict) else None
     png_meta = palette_nodes.get(node_id) if isinstance(palette_nodes, dict) else None
     meta = {}
@@ -418,7 +468,20 @@ def _palette_meta_for_node(node_id, palette_nodes, output_palette_nodes, extra_p
         primary = extra_pnginfo['prompt_palette_metadata']
         if str(primary.get('node_id', '')) == node_id or (not primary.get('node_id') and palette_count == 1):
             meta = dict(primary)
-    return meta
+    if not meta and isinstance(workflow_node, dict) and isinstance(api_node, dict):
+        props = workflow_node.get('properties')
+        last_res = props.get('prompt_palette_last_result') if isinstance(props, dict) else None
+        if isinstance(last_res, dict):
+            try:
+                if __package__:
+                    from .prompt_metadata_hook import _metadata_is_fresh
+                else:
+                    from prompt_metadata_hook import _metadata_is_fresh
+                if _metadata_is_fresh(last_res, api_node):
+                    meta = dict(last_res)
+            except Exception:
+                pass
+    return _effective_palette_meta(meta)
 
 
 def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
@@ -469,7 +532,7 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
         if not isinstance(out_val, dict):
             continue
         pp_ui = out_val.get('prompt_palette')
-        if isinstance(pp_ui, list) and len(pp_ui) == 1 and isinstance(pp_ui[0], dict):
+        if isinstance(pp_ui, list) and pp_ui and isinstance(pp_ui[0], dict):
             pp_ui = pp_ui[0]
         if isinstance(pp_ui, dict):
             output_palette_nodes[str(out_nid)] = pp_ui
@@ -482,12 +545,23 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
 
         upstream_pps = trace_upstream_palette_nodes(graph, str(output_id))
         node_roles = detect_node_channel_roles(graph, str(output_id))
-        source_roles = detect_node_channel_roles(graph, str(output_id), strict=True)
+        source_roles, source_slot_kinds = _detect_node_channel_details(graph, str(output_id), strict=True)
+        pos_pps = [nid for nid in upstream_pps if source_roles.get(nid) in ('positive', 'both')]
+        neg_pps = [nid for nid in upstream_pps if source_roles.get(nid) in ('negative', 'both')]
+        unambiguous_upstream = (
+            bool(pos_pps)
+            and len(pos_pps) == 1
+            and len(neg_pps) <= 1
+            and upstream_pps <= (set(pos_pps) | set(neg_pps))
+        )
 
         contexts = []
         for node_id, node in palette:
             inputs = node.get('inputs', {}) if isinstance(node.get('inputs'), dict) else {}
-            meta = _palette_meta_for_node(node_id, palette_nodes, output_palette_nodes, extra_pnginfo, len(palette))
+            meta = _palette_meta_for_node(
+                node_id, palette_nodes, output_palette_nodes, extra_pnginfo, len(palette),
+                workflow_node=workflow_nodes.get(node_id), api_node=node,
+            )
             title = workflow_titles.get(node_id) or f"{node['class_type']} #{node_id}"
             channel_role = node_roles.get(node_id, '')
             seed = _seed(meta.get('seed'))
@@ -497,6 +571,16 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
             resolved_prompt = meta.get('positive_prompt')
             resolved_prompt = resolved_prompt if isinstance(resolved_prompt, str) else None
 
+            verified_role = ''
+            if unambiguous_upstream and node_id in (set(pos_pps) | set(neg_pps)):
+                slots_used = source_slot_kinds.get(node_id, set())
+                if len(slots_used) == 2:
+                    verified_role = 'both'
+                elif 'negative' in slots_used:
+                    verified_role = 'negative'
+                elif 'positive' in slots_used:
+                    verified_role = 'positive'
+
             context = {
                 'node_id': str(node_id),
                 'node_type': node['class_type'],
@@ -505,8 +589,9 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
                 'seed': seed,
                 'wildcards_used': wildcards_used,
                 'resolved_prompt': resolved_prompt,
-                'refinement': _refinement_context(meta, workflow_nodes.get(node_id), inputs, capture_prompts,
-                    source_roles.get(node_id, '') if upstream_pps == {node_id} else ''),
+                'refinement': _refinement_context(
+                    meta, workflow_nodes.get(node_id), inputs, capture_prompts, verified_role
+                ),
             }
             if capture_prompts:
                 for key, target in [('text', 'authored_positive'), ('negative_text', 'authored_negative')]:
@@ -523,7 +608,8 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
             identity = json.dumps([str(prompt_id), str(output_id), index, image], sort_keys=True)
             digest = hashlib.sha256(identity.encode()).hexdigest()
 
-            # Attempt verified attribution if exactly one Palette node feeds this output
+            # Attempt verified attribution when one positive Palette node (and at most one
+            # dedicated negative Palette node) feeds this output unambiguously.
             provenance = 'run-associated'
             resolved_positive = None
             resolved_negative = None
@@ -532,21 +618,42 @@ def build_records(prompt_id, history, *, capture_prompts=False, roots=None):
             matched_pp_id = None
             branch_index = None
 
-            if len(upstream_pps) == 1:
-                matched_pp_id = next(iter(upstream_pps))
-                meta = _palette_meta_for_node(matched_pp_id, palette_nodes, output_palette_nodes, extra_pnginfo, len(palette)) or None
+            if unambiguous_upstream:
+                matched_pp_id = pos_pps[0]
+                meta = _palette_meta_for_node(
+                    matched_pp_id, palette_nodes, output_palette_nodes, extra_pnginfo, len(palette),
+                    workflow_node=workflow_nodes.get(matched_pp_id), api_node=graph.get(matched_pp_id),
+                ) or None
 
-                if meta and source_roles.get(matched_pp_id) in ('positive', 'both'):
+                if meta and not meta.get('batch') and isinstance(meta.get('positive_prompt'), str):
                     # Host output arrays can be reordered, split or concatenated
                     # downstream. A batch ordinal alone does not prove which
                     # Palette row produced this image; retain run context only.
-                    if not meta.get('batch') and isinstance(meta.get('positive_prompt'), str):
-                        resolved_positive = meta['positive_prompt']
-                        resolved_negative = meta.get('negative_prompt') if source_roles.get(matched_pp_id) == 'both' else None
-                        resolved_negative = resolved_negative if isinstance(resolved_negative, str) else None
-                        effective_seed = _seed(meta.get('seed'))
-                        wildcards_used = _wildcards(meta.get('wildcards_used'))
-                        provenance = 'verified'
+                    resolved_positive = meta['positive_prompt']
+                    if source_roles.get(matched_pp_id) == 'both':
+                        neg_val = meta.get('negative_prompt')
+                        resolved_negative = neg_val if isinstance(neg_val, str) else None
+                    effective_seed = _seed(meta.get('seed'))
+                    wildcards_used = _wildcards(meta.get('wildcards_used'))
+                    if len(neg_pps) == 1 and neg_pps[0] != matched_pp_id:
+                        neg_id = neg_pps[0]
+                        neg_meta = _palette_meta_for_node(
+                            neg_id, palette_nodes, output_palette_nodes, extra_pnginfo, len(palette),
+                            workflow_node=workflow_nodes.get(neg_id), api_node=graph.get(neg_id),
+                        ) or {}
+                        if not neg_meta.get('batch'):
+                            neg_slots = source_slot_kinds.get(neg_id, set())
+                            neg_val = (
+                                neg_meta.get('negative_prompt')
+                                if 'negative' in neg_slots and 'positive' not in neg_slots
+                                else neg_meta.get('positive_prompt')
+                            )
+                            if isinstance(neg_val, str):
+                                resolved_negative = neg_val
+                            for w in _wildcards(neg_meta.get('wildcards_used')):
+                                if w not in wildcards_used:
+                                    wildcards_used.append(w)
+                    provenance = 'verified'
 
             record = {
                 'id': f'{completed_at:016d}-{digest}', 'prompt_id': str(prompt_id),
@@ -608,6 +715,149 @@ def index_history(store, history, *, explicit=False, roots=None):
             from .feature_store import FeatureConflict
             if not isinstance(exc, FeatureConflict): raise
     return {'added': added}
+
+
+_EMBEDDED_JSON_KEYS = frozenset(('prompt', 'workflow', 'prompt_palette', 'prompt_palette_metadata'))
+_MAX_EMBEDDED_IMAGE_BYTES = 64 * 1024 * 1024
+_MAX_EMBEDDED_TEXT_CHARS = 2_000_000
+
+
+def _decode_user_comment(value):
+    if isinstance(value, str):
+        return value
+    if not isinstance(value, bytes):
+        return ''
+    if value.startswith(b'UNICODE\0'):
+        raw = value[8:]
+        if raw.startswith((b'\xff\xfe', b'\xfe\xff')):
+            return raw.decode('utf-16', errors='replace').rstrip('\0')
+        order = 'utf-16-be' if raw[0::2].count(0) > raw[1::2].count(0) else 'utf-16-le'
+        return raw.decode(order, errors='replace').rstrip('\0')
+    if value.startswith(b'ASCII\0\0\0'):
+        value = value[8:]
+    return value.decode('utf-8', errors='replace').rstrip('\0')
+
+
+def _parse_png_chunks_python(path: Path) -> dict[str, object]:
+    raw_info: dict[str, str] = {}
+    with path.open('rb') as f:
+        if f.read(8) != b'\x89PNG\r\n\x1a\n':
+            return {}
+        while True:
+            header = f.read(8)
+            if len(header) < 8:
+                break
+            length, ctype = struct.unpack('>I4s', header)
+            if length > _MAX_EMBEDDED_IMAGE_BYTES:
+                break
+            if ctype in (b'tEXt', b'zTXt', b'iTXt'):
+                data = f.read(length)
+                f.seek(4, 1)  # skip CRC
+                if len(data) < length:
+                    break
+                nul = data.find(b'\0')
+                if nul <= 0:
+                    continue
+                key = data[:nul].decode('latin-1', errors='replace')
+                if ctype == b'tEXt':
+                    raw_info[key] = data[nul + 1:].decode('utf-8', errors='replace')
+                elif ctype == b'zTXt':
+                    if nul + 2 <= len(data) and data[nul + 1] == 0:
+                        try:
+                            raw_info[key] = zlib.decompress(data[nul + 2:]).decode('utf-8', errors='replace')
+                        except Exception:
+                            pass
+                else:  # iTXt
+                    if nul + 3 <= len(data):
+                        comp_flag = data[nul + 1]
+                        comp_method = data[nul + 2]
+                        pos = nul + 3
+                        lang_end = data.find(b'\0', pos)
+                        if lang_end >= 0:
+                            trans_end = data.find(b'\0', lang_end + 1)
+                            if trans_end >= 0:
+                                payload = data[trans_end + 1:]
+                                if comp_flag == 1 and comp_method == 0:
+                                    try:
+                                        payload = zlib.decompress(payload)
+                                    except Exception:
+                                        payload = b''
+                                if payload:
+                                    raw_info[key] = payload.decode('utf-8', errors='replace')
+            else:
+                f.seek(length + 4, 1)
+                if ctype == b'IEND':
+                    break
+    return raw_info
+
+
+def read_image_embedded_metadata(image, roots):
+    """Read PNG/WebP/JPEG embedded text metadata and file info without decoding pixels."""
+    path = _resolve_image_path(image, roots)
+    if path is None:
+        return {'embedded': {}, 'file_info': None}
+    try:
+        st = path.stat()
+    except OSError:
+        return {'embedded': {}, 'file_info': None}
+    if st.st_size > _MAX_EMBEDDED_IMAGE_BYTES:
+        return {'embedded': {}, 'file_info': None}
+
+    raw_info: dict[str, object] = {}
+    fmt = path.suffix.lstrip('.').upper() or None
+    dims = _image_dimensions(path)
+
+    try:
+        from PIL import Image
+        with Image.open(path) as img:
+            fmt = img.format or fmt
+            if not dims and getattr(img, 'width', 0) and getattr(img, 'height', 0):
+                dims = (int(img.width), int(img.height))
+            for k, v in (img.info or {}).items():
+                if isinstance(k, str) and isinstance(v, str):
+                    raw_info[k] = v
+            exif = img.getexif() if (img.format != 'PNG' or 'exif' in (img.info or {})) else None
+            if exif:
+                try:
+                    raw_uc = exif.get_ifd(34665).get(37510) or exif.get(37510)
+                except Exception:
+                    raw_uc = exif.get(37510)
+                comment = _decode_user_comment(raw_uc)
+                if comment and 'parameters' not in raw_info:
+                    raw_info['parameters'] = comment
+    except ImportError:
+        if path.suffix.lower() == '.png':
+            raw_info = _parse_png_chunks_python(path)
+    except Exception:
+        if path.suffix.lower() == '.png':
+            try:
+                raw_info = _parse_png_chunks_python(path)
+            except Exception:
+                raw_info = {}
+
+    embedded: dict[str, object] = {}
+    for k, v in raw_info.items():
+        if not isinstance(k, str) or not isinstance(v, str) or len(v) > _MAX_EMBEDDED_TEXT_CHARS:
+            continue
+        if k in _EMBEDDED_JSON_KEYS:
+            try:
+                embedded[k] = json.loads(v)
+            except (ValueError, TypeError):
+                embedded[k] = v
+        else:
+            embedded[k] = v
+
+    file_info = {
+        'filename': image.get('filename', path.name) if isinstance(image, dict) else path.name,
+        'subfolder': image.get('subfolder', '') if isinstance(image, dict) else '',
+        'type': image.get('type', 'output') if isinstance(image, dict) else 'output',
+        'format': fmt,
+        'width': dims[0] if dims else None,
+        'height': dims[1] if dims else None,
+        'size_bytes': int(st.st_size),
+        'mtime_ms': int(round(st.st_mtime * 1000)),
+    }
+    return {'embedded': embedded, 'file_info': file_info}
 
 
 def list_generation_page(

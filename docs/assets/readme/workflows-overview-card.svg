@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="410" viewBox="0 0 1600 410" role="img" aria-labelledby="title desc">
   <title id="title">13 Updated Bundled Workflows — 5-Stage Architecture</title>
-  <desc id="desc">Overview of the 13 updated bundled workflows: 5 color-coded stage groups from Load Models, Prompt Palette with Fields and Model passthrough, Resolution Selector and Guidance, KSampler, to VAE Decode and Save.</desc>
+  <desc id="desc">Overview of the 13 updated bundled workflows: 5 color-coded stage groups from Load Models, Prompt Palette with Fields and Model passthrough, ResPal and Guidance, KSampler, to VAE Decode and Save.</desc>
   <defs>
     <linearGradient id="back" x2="1" y2="1">
       <stop stop-color="#202321"/>
@@ -40,7 +40,7 @@
     <rect x="672" y="144" width="276" height="5" rx="2.5" fill="#b3a0eb"/>
     <text x="692" y="182" font-size="14" font-weight="700" fill="#b3a0eb" font-family="Source Code Pro, monospace">STAGE 3</text>
     <text x="692" y="216" font-size="23" font-weight="700" fill="#f4f0e8">Reso &amp; Guidance</text>
-    <text x="692" y="248" font-size="17" fill="#b9b9b1">Resolution Selector</text>
+    <text x="692" y="248" font-size="17" fill="#b9b9b1">ResPal</text>
     <text x="692" y="272" font-size="17" fill="#b9b9b1">matched to 4/16/128ch.</text>
 
     <text x="966" y="236" font-size="30" fill="#7e8587" text-anchor="middle">→</text>
@@ -66,6 +66,6 @@
     <!-- Bottom summary bar -->
     <rect x="64" y="336" width="1472" height="46" rx="10" fill="#181b1e" stroke="#3c4143" stroke-width="1"/>
     <text x="86" y="365" font-size="17" font-weight="600" fill="#b3a0eb" font-family="Source Code Pro, monospace">INCLUDED:</text>
-    <text x="200" y="365" font-size="17" fill="#b9b9b1" font-family="Source Code Pro, monospace">11 Image Workflows (Resolution Selector matched)  ·  2 Video Workflows (LTX-2.3 &amp; MiniMax H3)  ·  4 LabelPal Setup &amp; Tip Cards</text>
+    <text x="200" y="365" font-size="17" fill="#b9b9b1" font-family="Source Code Pro, monospace">11 Image Workflows (ResPal matched)  ·  2 Video Workflows (LTX-2.3 &amp; MiniMax H3)  ·  4 LabelPal Setup &amp; Tip Cards</text>
   </g>
 </svg>

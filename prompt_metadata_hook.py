@@ -57,7 +57,7 @@ def _loras_match_connection_state(metadata: dict[str, Any], inputs: dict[str, An
     if not loras:
         return True
     lora_mode = str(inputs.get("lora_mode", metadata.get("lora_mode", "auto")) or "auto")
-    can_apply = lora_mode in ("auto", "bypass") and _is_link(inputs.get("model")) and _is_link(inputs.get("clip"))
+    can_apply = lora_mode in ("auto", "bypass") and (_is_link(inputs.get("model")) or _is_link(inputs.get("clip")))
     if not can_apply:
         if metadata.get("batch"):
             prompts = metadata.get("prompts") if isinstance(metadata.get("prompts"), list) else []

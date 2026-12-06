@@ -7,8 +7,19 @@ import { analyzePromptSource } from "../prompt_palette_power_tools.js";
 import { locateWeightTarget, parseWeightGroup, applyWeightDelta } from "./weight_edit.js";
 import { splitTopLevelClauses, openPromptHygieneModal } from "./prompt_hygiene.js";
 import { estimateTokensQuick } from "./style_prompt_engine.js";
-import { loraTags } from "../engine/lora_tags.js";
+import { extractSpatialBoxLoras, loraTags } from "../engine/lora_tags.js";
 import { PresentationScope } from "./sidebar_presentation.js";
+import { loadTheme, saveTheme } from "./preferences.js";
+
+const TOKEN_BUDGET_OPTIONS = [
+  ["auto", "Auto (CLIP-L 75t)"],
+  ["sdxl", "SDXL / Illustrious / Pony (75t)"],
+  ["flux", "Flux.1 (T5 256t)"],
+  ["krea2", "Krea 2 (T5 256t)"],
+  ["qwen", "Qwen / Z-Image (512t)"],
+  ["moss", "MOSS-Image (512t)"],
+  ["anima", "Anima LLM (256t)"],
+];
 
 const SHARE_PALETTE = [
   "var(--wg-accent, #e5a653)",
@@ -204,25 +215,60 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
       presentation.release(oldStyled);
     }
     breakdownHost.replaceChildren();
+    const activeBudgetProfile = loadTheme().tokenBudgetProfile || "auto";
+    const stats = result?.token_stats || null;
+    const isChunked = stats ? stats.chunked !== false : !["flux", "krea2", "qwen", "moss", "anima"].includes(activeBudgetProfile);
+    const budgetLimit = Number(stats?.budget || stats?.limit_per_chunk) || (isChunked ? 75 : ["qwen", "moss"].includes(activeBudgetProfile) ? 512 : 256);
+
+    const headRow = make("div", "pp-breakdown-head");
+    headRow.append(make("h3", "", "Token & weight breakdown"));
+    const profileSelect = select("Encoder token budget", TOKEN_BUDGET_OPTIONS, activeBudgetProfile);
+    profileSelect.className = "pp-token-profile-select";
+    profileSelect.title = "Choose the encoder token budget used for breakdown counts and warnings";
+    profileSelect.addEventListener("change", () => {
+      saveTheme({ ...loadTheme(), tokenBudgetProfile: profileSelect.value });
+      inspect(false);
+    });
+    const headMeta = make("div", "pp-breakdown-controls");
+    if (stats && Number.isFinite(stats.tokens)) {
+      const est = stats.estimated ? "~" : "";
+      const pill = make(
+        "span",
+        `pp-token-budget-pill${stats.over_budget ? " is-over" : ""}`,
+        `${est}${stats.tokens} / ${budgetLimit}t · ${stats.label || "CLIP-L"}`,
+      );
+      headMeta.append(pill);
+    }
+    headMeta.append(profileSelect);
+    headRow.append(headMeta);
     breakdownHost.append(
-      make("h3", "", "Token & weight breakdown"),
-      make("p", "pp-tool-note", "Token share across Fields or clauses (75 CLIP-L tokens per chunk). Step weights in ±0.05 increments without manual parentheses.")
+      headRow,
+      make(
+        "p",
+        "pp-tool-note",
+        isChunked
+          ? `Token share across Fields or clauses (${budgetLimit} CLIP-L tokens per chunk). Step weights in ±0.05 increments without manual parentheses.`
+          : `Token share across Fields or clauses (${budgetLimit}-token unchunked encoder budget). Step weights in ±0.05 increments without manual parentheses.`,
+      )
     );
 
     const activeFields = !context.project ? readActivePositiveFields(context.node) : null;
-    const serverFieldTokens = new Map((result?.field_tokens || []).map(f => [f.id, f.tokens]));
+    const serverFieldTokens = new Map((result?.field_tokens || []).map(f => [f.id, f]));
     const serverClauseTokens = Array.isArray(result?.clause_tokens) ? result.clause_tokens : [];
-    const lorasInPrompt = loraTags(project(snapshot.source));
+    const projectedSource = project(snapshot.source);
+    const lorasInPrompt = loraTags(projectedSource);
+    const spatialLorasInPrompt = extractSpatialBoxLoras(projectedSource);
+    const totalLorasInPrompt = lorasInPrompt.length + spatialLorasInPrompt.length;
 
     const shareItems = [];
     if (activeFields?.length) {
       activeFields.forEach((f, idx) => {
         const exact = serverFieldTokens.get(f.id);
-        const count = Number.isFinite(exact) ? exact : estimateTokensQuick(f.text);
+        const count = Number.isFinite(exact?.tokens) ? exact.tokens : estimateTokensQuick(f.text);
         shareItems.push({
           label: `Field ${idx + 1}: ${f.label}`,
           tokens: count,
-          estimated: !Number.isFinite(exact),
+          estimated: !Number.isFinite(exact?.tokens) || !!exact?.estimated,
           color: f.accent || SHARE_PALETTE[idx % SHARE_PALETTE.length],
           onClick: () => {
             close();
@@ -239,7 +285,7 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
         shareItems.push({
           label: shortLabel,
           tokens: count,
-          estimated: !Number.isFinite(matched?.tokens),
+          estimated: !Number.isFinite(matched?.tokens) || !!matched?.estimated,
           color: SHARE_PALETTE[idx % SHARE_PALETTE.length],
           onClick: () => {
             close();
@@ -250,9 +296,9 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
       });
     }
 
-    if (lorasInPrompt.length > 0) {
+    if (totalLorasInPrompt > 0) {
       shareItems.push({
-        label: `LoRAs (${lorasInPrompt.length})`,
+        label: `LoRAs (${totalLorasInPrompt})`,
         tokens: 0,
         estimated: false,
         isZeroToken: true,
@@ -311,9 +357,9 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
     clauses.slice(0, 48).forEach((clause, idx) => {
       const matched = serverClauseTokens.find(c => c.start === clause.start && c.end === clause.end) || serverClauseTokens[idx];
       const tokCount = Number.isFinite(matched?.tokens) ? matched.tokens : estimateTokensQuick(clause.raw);
-      const isEstimated = !Number.isFinite(matched?.tokens);
+      const isEstimated = !Number.isFinite(matched?.tokens) || !!matched?.estimated;
       runningTokens += tokCount;
-      const chunkNum = Math.max(1, Math.ceil(Math.max(1, runningTokens) / 75));
+      const chunkNum = isChunked ? Math.max(1, Math.ceil(Math.max(1, runningTokens) / 75)) : 1;
 
       const rangeTarget = locateWeightTarget(snapshot.source, clause.start, clause.end) || { start: clause.start, end: clause.end };
       const currentSlice = snapshot.source.slice(rangeTarget.start, rangeTarget.end);
@@ -335,9 +381,14 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
 
       const meta = make("div", "pp-clause-meta");
       const tokBadge = make("span", "pp-clause-tokens", `${isEstimated ? "~" : ""}${tokCount}t`);
-      tokBadge.title = `Chunk ${chunkNum} · ${isEstimated ? "Estimated" : "CLIP-L"} tokens`;
-      const chunkBadge = make("span", `pp-clause-chunk${chunkNum > 1 ? " is-multi" : ""}`, `C${chunkNum}`);
-      meta.append(tokBadge, chunkBadge);
+      tokBadge.title = isChunked
+        ? `Chunk ${chunkNum} · ${isEstimated ? "Estimated" : "CLIP-L"} tokens`
+        : `${isEstimated ? "Estimated" : "Measured"} ${stats?.label || "encoder"} tokens`;
+      meta.append(tokBadge);
+      if (isChunked) {
+        const chunkBadge = make("span", `pp-clause-chunk${chunkNum > 1 ? " is-multi" : ""}`, `C${chunkNum}`);
+        meta.append(chunkBadge);
+      }
 
       if (canEditWeights && locateWeightTarget(snapshot.source, clause.start, clause.end)) {
         const stepper = make("div", "pp-clause-stepper");
@@ -423,10 +474,14 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
       const source = project(rulePreview ? nextSource() : snapshot.source);
       const activeFields = !rulePreview && !context.project ? readActivePositiveFields(context.node) : null;
       previewButton.disabled = refresh.disabled = true; message("Inspecting…");
+      const targetProfile = loadTheme().tokenBudgetProfile || "auto";
+      const workspaceRuntime = context.node?.widgets?.find?.(w => w.name === "workspace_runtime")?.serializeValue?.() || "";
       const result = await API.inspect(source, current.seed, current.mode, {
         signal: controller.signal,
         resolve: canResolve,
+        targetProfile: targetProfile === "auto" ? "" : targetProfile,
         fields: activeFields,
+        workspaceRuntime,
       });
       if (closed || id !== version) return;
       guard();
@@ -481,13 +536,20 @@ export function openPromptTools(editor, { tab = "rules", range = null } = {}) {
     const embeddings = section("Textual inversion embeddings (pre-flight)", "File availability checked against ComfyUI's embeddings folder.");
     if (!result.embeddings?.length) embeddings.append(make("p", "pp-tool-empty", "No embedding references."));
     else for (const item of result.embeddings) { const row = make("div", "pp-inspect-row"); row.dataset.embeddingStatus = item.status; row.append(make("code", "", item.name), make("span", "pp-embedding-status", item.status === "found" ? "File found" : item.status === "missing" ? "Missing file" : "Availability unknown")); embeddings.append(row); }
-    const tokens = section("CLIP-L reference tokens", result.token_note || "Reference tokenizer only; connected encoder identity is not verified.");
     const stats = result.token_stats;
+    const tokens = section(`${stats?.label || "CLIP-L"} tokens`, result.token_note || "Reference tokenizer only; connected encoder identity is not verified.");
     if (!stats || !Number.isFinite(stats.tokens)) { tokens.append(make("p", "pp-tool-empty", "Reference tokenizer unavailable. Editing and generation still work.")); return; }
+    const estPrefix = stats.estimated ? "~" : "";
     const chunks = make("div", "pp-token-chunks");
-    (stats.per_chunk || []).slice(0, 64).forEach((count, index) => { const chip = make("span", "pp-token-chunk", `Chunk ${index + 1} · ${count}/${stats.limit_per_chunk}`); chunks.append(chip); });
-    if (stats.per_chunk?.length > 64) chunks.append(make("span", "pp-tool-note", `${stats.per_chunk.length - 64} more chunks.`));
-    tokens.append(make("strong", "", `${stats.tokens} text tokens · ${stats.chunks} chunk${stats.chunks === 1 ? "" : "s"}`), chunks, make("p", "pp-tool-note", "A chunk boundary is not a universal prompt cutoff or an importance score."));
+    if (stats.chunked === false) {
+      const chip = make("span", "pp-token-chunk", `${estPrefix}${stats.tokens} / ${stats.budget || stats.limit_per_chunk} tokens · unchunked`);
+      chunks.append(chip);
+      tokens.append(make("strong", "", `${estPrefix}${stats.tokens} / ${stats.budget || stats.limit_per_chunk} text tokens`), chunks);
+    } else {
+      (stats.per_chunk || []).slice(0, 64).forEach((count, index) => { const chip = make("span", "pp-token-chunk", `Chunk ${index + 1} · ${estPrefix}${count}/${stats.limit_per_chunk}`); chunks.append(chip); });
+      if (stats.per_chunk?.length > 64) chunks.append(make("span", "pp-tool-note", `${stats.per_chunk.length - 64} more chunks.`));
+      tokens.append(make("strong", "", `${estPrefix}${stats.tokens} text tokens · ${stats.chunks} chunk${stats.chunks === 1 ? "" : "s"}`), chunks, make("p", "pp-tool-note", "A chunk boundary is not a universal prompt cutoff or an importance score."));
+    }
     const layout = make("details", "pp-tool-details"); layout.append(make("summary", "", "Token layout"));
     const grid = make("div", "pp-token-layout");
     for (const token of stats.layout || []) { const chip = make("span", "pp-token", token.text); chip.title = `Chunk ${token.chunk} · authored weight ${token.weight}`; chip.dataset.weighted = String(token.weight !== 1); grid.append(chip); }

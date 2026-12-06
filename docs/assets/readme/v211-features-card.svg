@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600" role="img" aria-labelledby="title desc">
   <title id="title">Prompt Palette 2.1.1 — Function and Use Info Cards</title>
-  <desc id="desc">Six info cards summarizing the function and practical use of new features in Prompt Palette 2.1.1: Command Palette, Smart Paste, Hygiene and Adapt for Model, Pre-Flight and Token Breakdown, Quick-Swap, and Resolution Selector plus LabelPal.</desc>
+  <desc id="desc">Six info cards summarizing the function and practical use of new features in Prompt Palette 2.1.1: Command Palette, Smart Paste, Hygiene and Adapt for Model, Pre-Flight and Token Breakdown, Quick-Swap, and ResPal plus LabelPal.</desc>
   <defs>
     <linearGradient id="back" x2="1" y2="1">
       <stop stop-color="#202321"/>
@@ -75,7 +75,7 @@
     <text x="590" y="534" font-size="14" font-weight="700" fill="#f4f0e8" font-family="Source Code Pro, monospace">USE</text>
     <text x="634" y="534" font-size="18" fill="#f4f0e8">Fine-tune one slot without rerolling all.</text>
 
-    <!-- Row 2, Card 6: Resolution Selector & LabelPal -->
+    <!-- Row 2, Card 6: ResPal & LabelPal -->
     <rect x="1068" y="366" width="468" height="196" rx="14" fill="#1e2225" stroke="#3c4143" stroke-width="1.5"/>
     <rect x="1068" y="366" width="468" height="5" rx="2.5" fill="#dda253"/>
     <text x="1092" y="408" font-size="24" font-weight="700" fill="#f4f0e8">Reso &amp; LabelPal</text>

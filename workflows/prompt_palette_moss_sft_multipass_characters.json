@@ -1,0 +1,929 @@
+{
+  "last_node_id": 17,
+  "last_link_id": 19,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        28,
+        80
+      ],
+      "size": [
+        390,
+        108
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            11
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "moss_image_sft_int8_convrot.safetensors",
+        "default"
+      ],
+      "title": "Diffusion Model · MOSS SFT INT8",
+      "color": "#1c303e",
+      "bgcolor": "#131d25"
+    },
+    {
+      "id": 2,
+      "type": "CLIPLoader",
+      "pos": [
+        28,
+        238
+      ],
+      "size": [
+        390,
+        128
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3.5_9b_w4a8_gptq.safetensors",
+        "moss_image",
+        "default"
+      ],
+      "title": "Text Encoder · Qwen 3.5 9B GPTQ (moss_image)",
+      "color": "#1c303e",
+      "bgcolor": "#131d25"
+    },
+    {
+      "id": 3,
+      "type": "VAELoader",
+      "pos": [
+        28,
+        416
+      ],
+      "size": [
+        390,
+        88
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "flux2-vae_small.safetensors"
+      ],
+      "title": "VAE · Flux2 VAE Small",
+      "color": "#1c303e",
+      "bgcolor": "#131d25"
+    },
+    {
+      "id": 4,
+      "type": "PromptPaletteEditor",
+      "pos": [
+        518,
+        80
+      ],
+      "size": [
+        880,
+        640
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 1,
+          "shape": 7
+        },
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 11,
+          "shape": 7
+        },
+        {
+          "name": "prompt_prefix",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "prompt_suffix",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "enhancer_override",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "external_seed",
+          "type": "INT",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "negative_text",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "negative_prefix",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "negative_suffix",
+          "type": "STRING",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Model (passthrough)",
+          "type": "MODEL",
+          "links": [
+            3,
+            12
+          ]
+        },
+        {
+          "name": "CLIP (passthrough)",
+          "type": "CLIP",
+          "links": [
+            13
+          ]
+        },
+        {
+          "name": "Conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            4
+          ]
+        },
+        {
+          "name": "Negative conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            5,
+            14
+          ]
+        },
+        {
+          "name": "Prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Negative prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Seed used",
+          "type": "INT",
+          "links": [
+            10,
+            15
+          ]
+        },
+        {
+          "name": "Wildcards used (JSON)",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Raw text (unresolved)",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "Wildcards used (count)",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "name": "Used enhancer override",
+          "type": "BOOLEAN",
+          "links": null
+        },
+        {
+          "name": "CLIP token count",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "name": "Prompt metadata (JSON)",
+          "type": "STRING",
+          "links": [
+            16
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PromptPaletteEditor",
+        "prompt_palette_prompt_state": {
+          "version": 1,
+          "source_text": "{\n  \"summary\": {\n    \"meta\": [\n      \"composition\"\n    ],\n    \"canvas\": \"single\",\n    \"caption\": \"Cinematic neon street portrait featuring two distinct characters standing side by side at night, soft rain reflections, balanced lighting.\"\n  },\n  \"items\": [\n    {\n      \"label\": \"character\",\n      \"caption\": \"Woman with silver bob hair, round glasses, and a tailored charcoal trench coat, standing on the left, looking toward camera.\",\n      \"bbox\": [\n        -360,\n        -460,\n        460,\n        -40\n      ],\n      \"lora\": {\n        \"name\": \"character_a.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    },\n    {\n      \"label\": \"character\",\n      \"caption\": \"Man with short dark curly hair, stubble, and a worn olive leather jacket, standing on the right, relaxed posture.\",\n      \"bbox\": [\n        -360,\n        40,\n        460,\n        460\n      ],\n      \"lora\": {\n        \"name\": \"character_b.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    }\n  ],\n  \"bbox_coord_space\": \"abs_centralized\",\n  \"bbox_format\": \"yxyx\",\n  \"spatial_lora\": {\n    \"mode\": \"multipass\",\n    \"mask_bounds\": false,\n    \"bg_isolation\": true,\n    \"strict_separation\": true\n  }\n}"
+        },
+        "wg_text": "{\n  \"summary\": {\n    \"meta\": [\n      \"composition\"\n    ],\n    \"canvas\": \"single\",\n    \"caption\": \"Cinematic neon street portrait featuring two distinct characters standing side by side at night, soft rain reflections, balanced lighting.\"\n  },\n  \"items\": [\n    {\n      \"label\": \"character\",\n      \"caption\": \"Woman with silver bob hair, round glasses, and a tailored charcoal trench coat, standing on the left, looking toward camera.\",\n      \"bbox\": [\n        -360,\n        -460,\n        460,\n        -40\n      ],\n      \"lora\": {\n        \"name\": \"character_a.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    },\n    {\n      \"label\": \"character\",\n      \"caption\": \"Man with short dark curly hair, stubble, and a worn olive leather jacket, standing on the right, relaxed posture.\",\n      \"bbox\": [\n        -360,\n        40,\n        460,\n        460\n      ],\n      \"lora\": {\n        \"name\": \"character_b.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    }\n  ],\n  \"bbox_coord_space\": \"abs_centralized\",\n  \"bbox_format\": \"yxyx\",\n  \"spatial_lora\": {\n    \"mode\": \"multipass\",\n    \"mask_bounds\": false,\n    \"bg_isolation\": true,\n    \"strict_separation\": true\n  }\n}",
+        "prompt_palette_negative_text_v1": "",
+        "wg_io": {
+          "inputs": {
+            "clip": true,
+            "model": true
+          },
+          "outputs": {
+            "model": true,
+            "clip": true,
+            "conditioning": true,
+            "negative_conditioning": true,
+            "seed_out": true,
+            "prompt_metadata_json": true
+          },
+          "labels": true
+        },
+        "prompt_palette_ui_theme": "Pine Ridge"
+      },
+      "widgets_values": [
+        "{\n  \"summary\": {\n    \"meta\": [\n      \"composition\"\n    ],\n    \"canvas\": \"single\",\n    \"caption\": \"Cinematic neon street portrait featuring two distinct characters standing side by side at night, soft rain reflections, balanced lighting.\"\n  },\n  \"items\": [\n    {\n      \"label\": \"character\",\n      \"caption\": \"Woman with silver bob hair, round glasses, and a tailored charcoal trench coat, standing on the left, looking toward camera.\",\n      \"bbox\": [\n        -360,\n        -460,\n        460,\n        -40\n      ],\n      \"lora\": {\n        \"name\": \"character_a.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    },\n    {\n      \"label\": \"character\",\n      \"caption\": \"Man with short dark curly hair, stubble, and a worn olive leather jacket, standing on the right, relaxed posture.\",\n      \"bbox\": [\n        -360,\n        40,\n        460,\n        460\n      ],\n      \"lora\": {\n        \"name\": \"character_b.safetensors\",\n        \"strength_model\": 0.85,\n        \"strength_clip\": 0.85,\n        \"feather\": 0.2,\n        \"denoise\": 0.55\n      }\n    }\n  ],\n  \"bbox_coord_space\": \"abs_centralized\",\n  \"bbox_format\": \"yxyx\",\n  \"spatial_lora\": {\n    \"mode\": \"multipass\",\n    \"mask_bounds\": false,\n    \"bg_isolation\": true,\n    \"strict_separation\": true\n  }\n}",
+        42,
+        "entire text as one"
+      ],
+      "title": "Prompt Palette · Pass 1 Base Layout (Multi-Pass)",
+      "color": "#70b778",
+      "bgcolor": "#102018"
+    },
+    {
+      "id": 6,
+      "type": "PromptPaletteResolutionSelector",
+      "pos": [
+        1498,
+        80
+      ],
+      "size": [
+        390,
+        500
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "latent",
+          "localized_name": "Latent",
+          "type": "LATENT",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "width",
+          "localized_name": "Width",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "name": "height",
+          "localized_name": "Height",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PromptPaletteResolutionSelector",
+        "resolution_pal_v1": {
+          "model_profile": "MOSS-Image / Flux.2",
+          "width": 1024,
+          "height": 1024,
+          "batch_size": 1,
+          "snap_to_multiple": true
+        }
+      },
+      "widgets_values": [
+        "MOSS-Image / Flux.2",
+        1024,
+        1024,
+        1,
+        true
+      ],
+      "title": "ResPal · 1024 × 1024",
+      "color": "#2a223d",
+      "bgcolor": "#181522"
+    },
+    {
+      "id": 7,
+      "type": "KSampler",
+      "pos": [
+        518,
+        874
+      ],
+      "size": [
+        370,
+        340
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 4
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 5
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 6
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 10,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        40,
+        3,
+        "euler",
+        "simple",
+        1
+      ],
+      "title": "Pass 1 · Base Layout KSampler (Zero Character LoRAs)",
+      "color": "#1b362e",
+      "bgcolor": "#13211d"
+    },
+    {
+      "id": 17,
+      "type": "PromptPaletteRegionalRefiner",
+      "pos": [
+        988,
+        874
+      ],
+      "size": [
+        410,
+        450
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 12
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 13
+        },
+        {
+          "name": "latent",
+          "type": "LATENT",
+          "link": 17
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 14
+        },
+        {
+          "name": "prompt_metadata_json",
+          "type": "STRING",
+          "link": 16
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": 15,
+          "widget": {
+            "name": "seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Refined latent",
+          "type": "LATENT",
+          "links": [
+            18
+          ]
+        },
+        {
+          "name": "Region masks (preview)",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "name": "Refinement log (JSON)",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PromptPaletteRegionalRefiner",
+        "regional_refiner_v1": {
+          "version": 1,
+          "seed": 42,
+          "control_after_generate": "fixed",
+          "steps": 24,
+          "cfg": 3.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 0.55,
+          "mask_padding": 0.06,
+          "feather_override": 0.0,
+          "include_scene_context": true,
+          "lora_mode": "auto"
+        }
+      },
+      "widgets_values": [
+        42,
+        "fixed",
+        24,
+        3.0,
+        "euler",
+        "simple",
+        0.55,
+        0.06,
+        0.0,
+        true,
+        "auto"
+      ],
+      "title": "Pass 2+ · Regional LoRA Refiner (Isolated per Box)",
+      "color": "#1e3240",
+      "bgcolor": "#131e26",
+      "widgets_values_named": {
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "steps": 24,
+        "cfg": 3.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 0.55,
+        "mask_padding": 0.06,
+        "feather_override": 0.0,
+        "include_scene_context": true,
+        "lora_mode": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "type": "VAEDecode",
+      "pos": [
+        1498,
+        874
+      ],
+      "size": [
+        390,
+        94
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 18
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 8
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": [],
+      "title": "VAE Decode",
+      "color": "#252930",
+      "bgcolor": "#16191e"
+    },
+    {
+      "id": 9,
+      "type": "SaveImage",
+      "pos": [
+        1498,
+        1016
+      ],
+      "size": [
+        390,
+        340
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 9
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "PromptPalette_MOSS_multipass"
+      ],
+      "title": "Save Image",
+      "color": "#252930",
+      "bgcolor": "#16191e"
+    },
+    {
+      "id": 10,
+      "type": "LabelPal",
+      "title": "LabelPal · Workflow Overview",
+      "pos": [
+        0,
+        -148
+      ],
+      "size": [
+        1916,
+        112
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "color": "#181c18",
+      "bgcolor": "#0c0e0c",
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "MOSS-IMAGE · Zero-Bleed Multi-Character LoRA Separation (Multi-Pass)",
+          "note": "Pass 1 establishes clean distinct poses with zero character LoRAs; Pass 2+ refines each box separately at 0.55 denoise with ONLY that character's LoRA loaded.",
+          "color_preset": "custom",
+          "style_variant": "banner",
+          "text_size": "lg",
+          "custom_color": "#5c8d58",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "MOSS-IMAGE · Zero-Bleed Multi-Character LoRA Separation (Multi-Pass)",
+        "Pass 1 establishes clean distinct poses with zero character LoRAs; Pass 2+ refines each box separately at 0.55 denoise with ONLY that character's LoRA loaded.",
+        "custom",
+        "banner",
+        "lg",
+        "#5c8d58",
+        "horizontal",
+        "layers",
+        "left"
+      ]
+    },
+    {
+      "id": 11,
+      "type": "LabelPal",
+      "title": "LabelPal · Multi-Pass Guide",
+      "pos": [
+        0,
+        566
+      ],
+      "size": [
+        446,
+        500
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "color": "#181818",
+      "bgcolor": "#0c0c0c",
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "HOW ZERO-BLEED MULTI-PASS WORKS",
+          "note": "- [ ] Open **Painting Studio** and replace `character_a` / `character_b` with your two character LoRAs (`@lora:`)\n- [ ] Keep **Multi-Pass** selected in the LoRAs strip (or switch to **Hooks 1-Pass** for single-sampler native ComfyUI hooks)\n- [ ] **Pass 1** generates the scene using ONLY physical descriptions + BBoxes (zero character LoRAs loaded)\n- [ ] **Pass 2+** (`Regional LoRA Refiner`) masks each box and runs an isolated `0.45–0.65` denoise pass with ONLY that single character's LoRA loaded\n- [ ] Optional: wire a YOLO/SAM `MASK` batch into `Region masks (YOLO/SAM)` for pixel-tight character segmentation",
+          "color_preset": "custom",
+          "style_variant": "card",
+          "text_size": "sm",
+          "custom_color": "#4a7c59",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "HOW ZERO-BLEED MULTI-PASS WORKS",
+        "- [ ] Open **Painting Studio** and replace `character_a` / `character_b` with your two character LoRAs (`@lora:`)\n- [ ] Keep **Multi-Pass** selected in the LoRAs strip (or switch to **Hooks 1-Pass** for single-sampler native ComfyUI hooks)\n- [ ] **Pass 1** generates the scene using ONLY physical descriptions + BBoxes (zero character LoRAs loaded)\n- [ ] **Pass 2+** (`Regional LoRA Refiner`) masks each box and runs an isolated `0.45–0.65` denoise pass with ONLY that single character's LoRA loaded\n- [ ] Optional: wire a YOLO/SAM `MASK` batch into `Region masks (YOLO/SAM)` for pixel-tight character segmentation",
+        "custom",
+        "card",
+        "sm",
+        "#4a7c59",
+        "horizontal",
+        "layers",
+        "left"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      4,
+      0,
+      "CLIP"
+    ],
+    [
+      3,
+      4,
+      0,
+      7,
+      0,
+      "MODEL"
+    ],
+    [
+      4,
+      4,
+      2,
+      7,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      5,
+      4,
+      3,
+      7,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      3,
+      "LATENT"
+    ],
+    [
+      8,
+      3,
+      0,
+      8,
+      1,
+      "VAE"
+    ],
+    [
+      9,
+      8,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ],
+    [
+      10,
+      4,
+      6,
+      7,
+      4,
+      "INT"
+    ],
+    [
+      11,
+      1,
+      0,
+      4,
+      1,
+      "MODEL"
+    ],
+    [
+      12,
+      4,
+      0,
+      17,
+      0,
+      "MODEL"
+    ],
+    [
+      13,
+      4,
+      1,
+      17,
+      1,
+      "CLIP"
+    ],
+    [
+      14,
+      4,
+      3,
+      17,
+      3,
+      "CONDITIONING"
+    ],
+    [
+      15,
+      4,
+      6,
+      17,
+      5,
+      "INT"
+    ],
+    [
+      16,
+      4,
+      12,
+      17,
+      4,
+      "STRING"
+    ],
+    [
+      17,
+      7,
+      0,
+      17,
+      2,
+      "LATENT"
+    ],
+    [
+      18,
+      17,
+      0,
+      8,
+      0,
+      "LATENT"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "1 · Load MOSS SFT Components",
+      "bounding": [
+        0,
+        0,
+        446,
+        534
+      ],
+      "color": "#243b27",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "title": "2 · Pass 1 Prompt & BBox Layout",
+      "bounding": [
+        490,
+        0,
+        936,
+        750
+      ],
+      "color": "#2b472e",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "title": "3 · Canvas Size (ResPal)",
+      "bounding": [
+        1470,
+        0,
+        446,
+        610
+      ],
+      "color": "#2a223d",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "title": "4 · Pass 1 Base Layout Sample",
+      "bounding": [
+        490,
+        794,
+        426,
+        450
+      ],
+      "color": "#223828",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "title": "5 · Pass 2+ Regional LoRA Refiner",
+      "bounding": [
+        960,
+        794,
+        466,
+        560
+      ],
+      "color": "#1d3847",
+      "font_size": 22,
+      "flags": {}
+    },
+    {
+      "title": "6 · Decode & Output",
+      "bounding": [
+        1470,
+        794,
+        446,
+        592
+      ],
+      "color": "#1e3223",
+      "font_size": 22,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.63,
+      "offset": [
+        56,
+        184
+      ]
+    },
+    "prompt_palette": {
+      "model_family": "MOSS-Image",
+      "variant": "Multi-Pass Regional Character LoRA Separation",
+      "layout_canvas": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "version": 0.4
+}

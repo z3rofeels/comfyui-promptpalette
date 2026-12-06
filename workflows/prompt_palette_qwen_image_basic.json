@@ -6,12 +6,12 @@
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
         390,
-        110
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        238
       ],
       "size": [
         390,
-        130
+        128
       ],
       "flags": {},
       "order": 1,
@@ -78,12 +78,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        416
       ],
       "size": [
         390,
-        90
+        88
       ],
       "flags": {},
       "order": 2,
@@ -112,12 +112,12 @@
       "id": 4,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        60
+        518,
+        80
       ],
       "size": [
-        520,
-        360
+        880,
+        450
       ],
       "flags": {},
       "order": 3,
@@ -432,7 +432,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Abyss"
       },
       "widgets_values": [
         "A warm editorial poster for a fictional neighborhood café, cream textured paper background with a minimalist ceramic pour-over dripper illustration, soft natural daylight with gentle paper grain, centered flat-lay graphic poster composition, balanced margins, Centered at the top in clean uppercase serif lettering: \"MORNING ROAST\". Below the illustration in small crisp sans-serif text: \"OPEN DAILY · 7AM – 3PM\", warm espresso brown and sage green ink palette, refined editorial print design",
@@ -440,8 +441,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Positive (Poster & Text)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#29b5d3",
+      "bgcolor": "#061723",
       "widgets_values_named": {
         "text": "A warm editorial poster for a fictional neighborhood café, cream textured paper background with a minimalist ceramic pour-over dripper illustration, soft natural daylight with gentle paper grain, centered flat-lay graphic poster composition, balanced margins, Centered at the top in clean uppercase serif lettering: \"MORNING ROAST\". Below the illustration in small crisp sans-serif text: \"OPEN DAILY · 7AM – 3PM\", warm espresso brown and sage green ink palette, refined editorial print design",
         "seed": 0,
@@ -455,12 +456,12 @@
       "id": 5,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        490
+        518,
+        580
       ],
       "size": [
-        520,
-        270
+        880,
+        210
       ],
       "flags": {},
       "order": 4,
@@ -746,7 +747,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Abyss"
       },
       "widgets_values": [
         "",
@@ -754,8 +756,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Negative (Optional)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#29b5d3",
+      "bgcolor": "#061723",
       "widgets_values_named": {
         "text": "",
         "seed": 0,
@@ -769,12 +771,12 @@
       "id": 6,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1090,
-        230
+        1498,
+        224
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 5,
@@ -819,7 +821,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1328 × 1328",
+      "title": "ResPal · 1328 × 1328",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -834,12 +836,12 @@
       "id": 7,
       "type": "ModelSamplingAuraFlow",
       "pos": [
-        1090,
-        60
+        1498,
+        80
       ],
       "size": [
-        320,
-        100
+        380,
+        96
       ],
       "flags": {},
       "order": 6,
@@ -874,12 +876,12 @@
       "id": 8,
       "type": "KSampler",
       "pos": [
-        1500,
-        180
+        518,
+        944
       ],
       "size": [
-        340,
-        310
+        380,
+        340
       ],
       "flags": {},
       "order": 7,
@@ -935,12 +937,12 @@
       "id": 9,
       "type": "VAEDecode",
       "pos": [
-        1930,
-        80
+        998,
+        944
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 8,
@@ -978,12 +980,12 @@
       "id": 10,
       "type": "SaveImage",
       "pos": [
-        1930,
-        240
+        1378,
+        944
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 9,
@@ -1018,11 +1020,11 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1906,
+        112
       ],
       "flags": {},
       "order": 10,
@@ -1062,12 +1064,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        566
       ],
       "size": [
-        420,
-        370
+        446,
+        390
       ],
       "flags": {},
       "order": 11,
@@ -1107,12 +1109,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        494
+        0,
+        980
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 12,
@@ -1151,12 +1153,12 @@
       "id": 14,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 13,
@@ -1288,10 +1290,10 @@
     {
       "title": "1 · Load Models",
       "bounding": [
-        -24,
-        -18,
-        438,
-        574
+        0,
+        0,
+        446,
+        534
       ],
       "color": "#263f52",
       "font_size": 22,
@@ -1300,10 +1302,10 @@
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        456,
-        -18,
-        568,
-        804
+        490,
+        0,
+        936,
+        820
       ],
       "color": "#5c4324",
       "font_size": 22,
@@ -1312,10 +1314,10 @@
     {
       "title": "3 · Flow Shift & 1328² Canvas",
       "bounding": [
-        1066,
-        -18,
-        368,
-        424
+        1470,
+        0,
+        436,
+        754
       ],
       "color": "#3e3359",
       "font_size": 22,
@@ -1324,10 +1326,10 @@
     {
       "title": "4 · Sample",
       "bounding": [
-        1476,
-        102,
-        388,
-        414
+        490,
+        864,
+        436,
+        450
       ],
       "color": "#24473d",
       "font_size": 22,
@@ -1336,10 +1338,10 @@
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1906,
-        2,
-        448,
-        684
+        970,
+        864,
+        936,
+        500
       ],
       "color": "#383d47",
       "font_size": 22,
@@ -1349,10 +1351,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.72,
+      "scale": 0.61,
       "offset": [
-        560,
-        220
+        56,
+        254
       ]
     }
   },

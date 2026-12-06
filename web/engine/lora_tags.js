@@ -1,4 +1,4 @@
-import { maskJsonObjects } from "./json_literals.js";
+import { jsonObjectRanges, maskJsonObjects } from "./json_literals.js";
 
 const NUMBER = "[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?";
 export const LORA_RE = new RegExp(`<lora:([^:<>\\r\\n]+)(?::(${NUMBER})(?::(${NUMBER}))?)?>`, "gi");
@@ -191,4 +191,288 @@ export function dockLoraText(source, { appendLora = "", appendTriggers = "" } = 
   if (!nextItems.length) return nextBody.trim();
   const dockBlock = `${LORA_DOCK_HEADER}\n${nextItems.join(" ")}`;
   return nextBody ? `${nextBody}\n\n${dockBlock}` : dockBlock;
+}
+
+export function normalizeLoraLookupKey(name) {
+  let clean = String(name ?? "").trim();
+  try {
+    clean = decodeURIComponent(clean);
+  } catch {
+    /* keep raw string if percent-encoding is partial */
+  }
+  return clean
+    .replace(/\\/g, "/")
+    .replace(/\.(safetensors|ckpt|pt|pth|bin|gguf)$/i, "")
+    .toLowerCase();
+}
+
+export function sameLoraIdentity(a, b) {
+  const ka = normalizeLoraLookupKey(a);
+  const kb = normalizeLoraLookupKey(b);
+  if (!ka || !kb) return false;
+  if (ka === kb) return true;
+  if (ka.includes("/") !== kb.includes("/")) {
+    return ka.split("/").pop() === kb.split("/").pop();
+  }
+  return false;
+}
+
+function clampSpatialNumber(value, lo, hi, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Number(Math.max(lo, Math.min(hi, num)).toFixed(2));
+}
+
+function findMossJsonSpan(source) {
+  const text = String(source ?? "");
+  if (!text.includes("{")) return null;
+  for (const range of jsonObjectRanges(text)) {
+    try {
+      const parsed = JSON.parse(text.slice(range.start, range.end));
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Array.isArray(parsed.items)) {
+        return { start: range.start, end: range.end, parsed };
+      }
+    } catch { /* ignore invalid JSON */ }
+  }
+  return null;
+}
+
+/**
+ * Extract spatial LoRA assignments embedded inside a MOSS layout JSON object in `source`.
+ * Keeps an O(1) fast-path when no JSON / `"lora"` key is present.
+ */
+export function extractSpatialBoxLoras(source) {
+  const text = String(source ?? "");
+  if (!text.includes("{") || !text.includes('"lora"')) return [];
+  const found = findMossJsonSpan(text);
+  if (!found) return [];
+  const results = [];
+  const items = found.parsed.items;
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    if (!item || typeof item !== "object" || !item.lora || typeof item.lora !== "object") continue;
+    const name = String(item.lora.name || "").trim();
+    if (!name) continue;
+    const model = clampSpatialNumber(item.lora.strength_model ?? item.lora.strength ?? item.lora.weight, 0, 1.5, 1.0);
+    const clip = clampSpatialNumber(item.lora.strength_clip, 0, 1.5, model);
+    const feather = clampSpatialNumber(item.lora.feather, 0.01, 0.5, 0.15);
+    const role = String(item.role || item.label || "object").toLowerCase().trim() || "object";
+    const desc = String(item.description ?? item.caption ?? "").trim();
+    const textVal = role === "text" ? String(item.text || "").trim() : "";
+    const label = textVal ? `"${textVal}"` : (desc || `Box #${i + 1}`);
+    results.push({
+      jsonStart: found.start,
+      jsonEnd: found.end,
+      boxIndex: i,
+      boxNumber: i + 1,
+      role,
+      label,
+      name,
+      model,
+      clip,
+      feather,
+      bbox: Array.isArray(item.bbox) ? item.bbox.slice(0, 4) : null,
+    });
+  }
+  return results;
+}
+
+/**
+ * Update or remove (`patch === null`) `items[boxIndex].lora` inside a MOSS JSON prompt
+ * while preserving everything outside the JSON object (including `# --- LoRAs ---` global LoRAs).
+ */
+export function updateSpatialBoxLoraInPrompt(source, boxIndex, patch) {
+  const text = String(source ?? "");
+  const found = findMossJsonSpan(text);
+  if (!found) return { next: text, changed: false };
+  const idx = Number(boxIndex);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= found.parsed.items.length) {
+    return { next: text, changed: false };
+  }
+  const item = found.parsed.items[idx];
+  if (!item || typeof item !== "object") return { next: text, changed: false };
+
+  if (patch === null) {
+    if (!Object.hasOwn(item, "lora")) return { next: text, changed: false };
+    delete item.lora;
+  } else {
+    const prev = item.lora && typeof item.lora === "object" ? item.lora : {};
+    const name = String(patch.name ?? prev.name ?? "").trim();
+    if (!name) return { next: text, changed: false };
+    const strength_model = clampSpatialNumber(
+      patch.strength_model ?? patch.model ?? prev.strength_model ?? prev.strength,
+      0,
+      1.5,
+      1.0,
+    );
+    const strength_clip = clampSpatialNumber(
+      patch.strength_clip ?? patch.clip ?? prev.strength_clip,
+      0,
+      1.5,
+      strength_model,
+    );
+    const feather = clampSpatialNumber(patch.feather ?? prev.feather, 0.01, 0.5, 0.15);
+    const nextLora = { name, strength_model, strength_clip, feather };
+    const rawStart = patch.start_percent ?? prev.start_percent;
+    if (rawStart !== undefined && rawStart !== null && rawStart !== "") {
+      const sp = clampSpatialNumber(rawStart, 0, 0.95, 0);
+      if (sp > 0) nextLora.start_percent = sp;
+    }
+    const rawEnd = patch.end_percent ?? prev.end_percent;
+    if (rawEnd !== undefined && rawEnd !== null && rawEnd !== "") {
+      const ep = clampSpatialNumber(rawEnd, 0.05, 1, 1);
+      if (ep < 1) nextLora.end_percent = Math.max((nextLora.start_percent || 0) + 0.05, ep);
+    }
+    const rawDenoise = patch.denoise ?? prev.denoise;
+    if (rawDenoise !== undefined && rawDenoise !== null && rawDenoise !== "") {
+      const dn = clampSpatialNumber(rawDenoise, 0.05, 1, 0.55);
+      nextLora.denoise = dn;
+    }
+    const rawNeg = String(patch.negative ?? prev.negative ?? "").trim().slice(0, 500);
+    if (rawNeg) nextLora.negative = rawNeg;
+    item.lora = nextLora;
+  }
+
+  const nextJson = JSON.stringify(found.parsed, null, 2);
+  const next = text.slice(0, found.start) + nextJson + text.slice(found.end);
+  return { next, changed: next !== text };
+}
+
+export function removeSpatialBoxLoraInPrompt(source, boxIndex) {
+  return updateSpatialBoxLoraInPrompt(source, boxIndex, null);
+}
+
+export function clearAllSpatialBoxLorasInPrompt(source) {
+  const text = String(source ?? "");
+  const found = findMossJsonSpan(text);
+  if (!found) return { next: text, removedCount: 0 };
+  let removedCount = 0;
+  for (const item of found.parsed.items) {
+    if (item && typeof item === "object" && Object.hasOwn(item, "lora")) {
+      delete item.lora;
+      removedCount += 1;
+    }
+  }
+  if (!removedCount) return { next: text, removedCount: 0 };
+  const nextJson = JSON.stringify(found.parsed, null, 2);
+  return {
+    next: text.slice(0, found.start) + nextJson + text.slice(found.end),
+    removedCount,
+  };
+}
+
+/**
+ * Replace the prompt body (e.g. with updated MOSS layout JSON) while preserving all existing
+ * global LoRAs (`# --- LoRAs ---` dock, standalone `<lora:...>` tags, and dynamic pure-LoRA
+ * `{+<lora:...>|...}` choice blocks) cleanly docked at the end of the prompt.
+ */
+export function mergeBodyPreservingLoraDock(existingPromptText, nextBodyText) {
+  const existing = String(existingPromptText ?? "");
+  const nextBody = String(nextBodyText ?? "").trimEnd();
+  const { items: splitItems } = splitLoraDock(existing);
+
+  // Also preserve any pure-LoRA dynamic choice groups authored in the body before a dock header.
+  const headerMatch = LORA_DOCK_HEADER_RE.exec(existing);
+  const rawBodyBeforeDock = headerMatch ? existing.slice(0, headerMatch.index) : existing;
+  const maskedBody = maskJsonObjects(
+    rawBodyBeforeDock.split("\n").map((line) => (/^\s*#/.test(line) ? " ".repeat(line.length) : line)).join("\n"),
+  );
+  const extraChoices = [];
+  for (const m of maskedBody.matchAll(PURE_LORA_CHOICE_RE)) {
+    const token = m[0].trim();
+    if (token && !splitItems.includes(token) && !extraChoices.includes(token)) {
+      extraChoices.push(token);
+    }
+  }
+
+  const preservedItems = [...splitItems, ...extraChoices];
+  if (!preservedItems.length) {
+    return {
+      text: nextBody,
+      preservedCount: 0,
+      preservedItems: [],
+    };
+  }
+  const dockBlock = `${LORA_DOCK_HEADER}\n${preservedItems.join(" ")}`;
+  return {
+    text: nextBody ? `${nextBody}\n\n${dockBlock}` : dockBlock,
+    preservedCount: preservedItems.length,
+    preservedItems,
+  };
+}
+
+export function mergeLoraIntoPrompt(source, lora, { dock = true } = {}) {
+  const rawSource = String(source ?? "");
+  const rawName = String(lora?.filename || lora?.name || "").trim();
+  if (!rawName) throw new Error("Choose a valid LoRA first.");
+  const smRaw = lora?.modelStrength ?? lora?.model ?? 1;
+  const scRaw = lora?.clipStrength ?? lora?.clip ?? smRaw;
+  const sm = Number.isFinite(Number(smRaw)) ? Number(smRaw) : 1;
+  const sc = Number.isFinite(Number(scRaw)) ? Number(scRaw) : sm;
+  const tagName = loraTagName(rawName);
+  const tagText = formatLoraTag({ name: tagName }, sm, sc);
+
+  const existing = loraTags(rawSource);
+  const standaloneStarts = new Set(standaloneLoraTags(rawSource).map(t => t.start));
+  const matches = existing.filter(t => sameLoraIdentity(t.name, rawName) || sameLoraIdentity(t.name, lora?.name));
+
+  if (matches.length) {
+    const exactMatch = matches.find(t => Math.abs(t.model - sm) < 1e-4 && Math.abs(t.clip - sc) < 1e-4);
+    if (exactMatch) {
+      return { action: "exists", next: rawSource, tagText };
+    }
+    const standaloneMatch = matches.find(t => standaloneStarts.has(t.start));
+    if (standaloneMatch) {
+      const replaced = rawSource.slice(0, standaloneMatch.start) + tagText + rawSource.slice(standaloneMatch.end);
+      const next = dock && (standaloneLoraTags(replaced).length > 0 || LORA_DOCK_HEADER_RE.test(replaced))
+        ? dockLoraText(replaced)
+        : replaced;
+      return { action: "updated", next, tagText };
+    }
+    return { action: "in-rule", next: rawSource, tagText };
+  }
+
+  if (dock) {
+    return {
+      action: "added",
+      next: dockLoraText(rawSource, { appendLora: tagText }),
+      tagText,
+    };
+  }
+  const trimmed = rawSource.trimEnd();
+  return {
+    action: "added",
+    next: trimmed ? `${trimmed} ${tagText}` : tagText,
+    tagText,
+  };
+}
+
+/**
+ * Reorder standalone LoRA tags in the `# --- LoRAs ---` dock while preserving
+ * prompt body text, pure-LoRA dynamic choices, and comments.
+ */
+export function reorderStandaloneLoraTag(source, fromIndex, toIndex) {
+  const text = String(source ?? "");
+  const standalone = standaloneLoraTags(text);
+  if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= standalone.length || toIndex >= standalone.length) {
+    return { next: text, changed: false };
+  }
+  const { body, items } = splitLoraDock(text);
+  // Identify which dock entries are standalone tags (not `{...}` choice blocks)
+  const standaloneDockIndices = [];
+  for (let i = 0; i < items.length; i += 1) {
+    if (!items[i].startsWith("{")) standaloneDockIndices.push(i);
+  }
+  if (fromIndex >= standaloneDockIndices.length || toIndex >= standaloneDockIndices.length) {
+    return { next: text, changed: false };
+  }
+  const dockFrom = standaloneDockIndices[fromIndex];
+  const dockTo = standaloneDockIndices[toIndex];
+  const reordered = [...items];
+  const [moved] = reordered.splice(dockFrom, 1);
+  reordered.splice(dockTo, 0, moved);
+  const dockBlock = `${LORA_DOCK_HEADER}\n${reordered.join(" ")}`;
+  const cleanBody = body.trimEnd();
+  const next = cleanBody ? `${cleanBody}\n\n${dockBlock}` : dockBlock;
+  return { next, changed: next !== text };
 }

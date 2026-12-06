@@ -6,12 +6,12 @@
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
         390,
-        110
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        238
       ],
       "size": [
         390,
-        130
+        128
       ],
       "flags": {},
       "order": 1,
@@ -77,12 +77,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        416
       ],
       "size": [
         390,
-        90
+        88
       ],
       "flags": {},
       "order": 2,
@@ -111,12 +111,12 @@
       "id": 4,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        60
+        518,
+        80
       ],
       "size": [
-        540,
-        520
+        880,
+        780
       ],
       "flags": {},
       "order": 3,
@@ -432,7 +432,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Campfire"
       },
       "widgets_values": [
         "Natural portrait of a handsome man, in a charcoal knit sweater, warm studio backdrop with subtle architectural depth, soft directional window light from the left, gentle natural catchlights, 85mm portrait lens, f/2.0, natural shallow depth of field, authentic skin texture, clean modern editorial photography",
@@ -440,8 +441,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette · Z-Image Natural Prose",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#ff7a32",
+      "bgcolor": "#121315",
       "widgets_values_named": {
         "text": "Natural portrait of a handsome man, in a charcoal knit sweater, warm studio backdrop with subtle architectural depth, soft directional window light from the left, gentle natural catchlights, 85mm portrait lens, f/2.0, natural shallow depth of field, authentic skin texture, clean modern editorial photography",
         "seed": 0,
@@ -455,12 +456,12 @@
       "id": 5,
       "type": "ConditioningZeroOut",
       "pos": [
-        1110,
-        230
+        1498,
+        224
       ],
       "size": [
-        310,
-        90
+        380,
+        88
       ],
       "flags": {},
       "order": 4,
@@ -493,12 +494,12 @@
       "id": 6,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1110,
-        390
+        1498,
+        360
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 5,
@@ -543,7 +544,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -558,12 +559,12 @@
       "id": 7,
       "type": "ModelSamplingAuraFlow",
       "pos": [
-        1110,
-        60
+        1498,
+        80
       ],
       "size": [
-        310,
-        100
+        380,
+        96
       ],
       "flags": {},
       "order": 6,
@@ -598,12 +599,12 @@
       "id": 8,
       "type": "KSampler",
       "pos": [
-        1510,
-        150
+        518,
+        1014
       ],
       "size": [
-        340,
-        310
+        380,
+        340
       ],
       "flags": {},
       "order": 7,
@@ -659,12 +660,12 @@
       "id": 9,
       "type": "VAEDecode",
       "pos": [
-        1940,
-        60
+        998,
+        1014
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 8,
@@ -702,12 +703,12 @@
       "id": 10,
       "type": "SaveImage",
       "pos": [
-        1940,
-        220
+        1378,
+        1014
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 9,
@@ -742,11 +743,11 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1906,
+        112
       ],
       "flags": {},
       "order": 10,
@@ -786,12 +787,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        566
       ],
       "size": [
-        420,
-        370
+        446,
+        390
       ],
       "flags": {},
       "order": 11,
@@ -831,12 +832,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        494
+        0,
+        980
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 12,
@@ -875,12 +876,12 @@
       "id": 14,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 13,
@@ -1012,10 +1013,10 @@
     {
       "title": "1 · Load Models",
       "bounding": [
-        -24,
-        -18,
-        438,
-        574
+        0,
+        0,
+        446,
+        534
       ],
       "color": "#263f52",
       "font_size": 22,
@@ -1024,10 +1025,10 @@
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        456,
-        -18,
-        588,
-        624
+        490,
+        0,
+        936,
+        890
       ],
       "color": "#5c4324",
       "font_size": 22,
@@ -1036,10 +1037,10 @@
     {
       "title": "3 · Shift, Null Neg & Canvas",
       "bounding": [
-        1086,
-        -18,
-        358,
-        584
+        1470,
+        0,
+        436,
+        890
       ],
       "color": "#3e3359",
       "font_size": 22,
@@ -1048,10 +1049,10 @@
     {
       "title": "4 · 8-Step Turbo Sample",
       "bounding": [
-        1486,
-        72,
-        388,
-        414
+        490,
+        934,
+        436,
+        450
       ],
       "color": "#24473d",
       "font_size": 22,
@@ -1060,10 +1061,10 @@
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1916,
-        -18,
-        448,
-        684
+        970,
+        934,
+        936,
+        500
       ],
       "color": "#383d47",
       "font_size": 22,
@@ -1073,10 +1074,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.74,
+      "scale": 0.58,
       "offset": [
-        560,
-        220
+        56,
+        254
       ]
     }
   },

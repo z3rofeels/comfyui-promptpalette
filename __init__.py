@@ -7,6 +7,7 @@ from .comfy_compat import ComfyExtension, io
 from .nodes import PromptPaletteEditor, PromptPaletteCombinatorial, PromptPaletteWeightController
 from .label_node import LabelPal
 from .resolution_node import PromptPaletteResolutionSelector
+from .regional_refiner_node import PromptPaletteRegionalRefiner
 
 try:
     # Imported for its side effect: registering the HTTP routes (including /prompt_palette/build_id).
@@ -21,7 +22,7 @@ except Exception:
     logging.getLogger(__name__).exception("Prompt Palette could not register metadata restoration")
 
 WEB_DIRECTORY = "web"
-__version__ = "2.1.1"
+__version__ = "2.1.2"
 
 class PromptPaletteExtension(ComfyExtension):
     @override
@@ -32,6 +33,7 @@ class PromptPaletteExtension(ComfyExtension):
             PromptPaletteWeightController,
             LabelPal,
             PromptPaletteResolutionSelector,
+            PromptPaletteRegionalRefiner,
         ]
 
 async def comfy_entrypoint() -> PromptPaletteExtension:

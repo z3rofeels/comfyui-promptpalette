@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/z3rofeels/comfyui-promptpalette/releases"><img alt="Version 2.1.1" src="https://img.shields.io/badge/Version-2.1.1-dda253?style=for-the-badge&labelColor=11131a"></a>
+  <a href="https://github.com/z3rofeels/comfyui-promptpalette/releases"><img alt="Version 2.1.2" src="https://img.shields.io/badge/Version-2.1.2-dda253?style=for-the-badge&labelColor=11131a"></a>
   <a href="https://github.com/z3rofeels/comfyui-promptpalette/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/z3rofeels/comfyui-promptpalette?style=for-the-badge&color=6ee7b7&labelColor=11131a"></a>
   <a href="https://github.com/z3rofeels/comfyui-promptpalette/commits"><img alt="Last commit" src="https://img.shields.io/github/last-commit/z3rofeels/comfyui-promptpalette?style=for-the-badge&color=60a5fa&labelColor=11131a"></a>
   <a href="#troubleshooting"><img alt="ComfyUI Nodes 1 and 2" src="https://img.shields.io/badge/ComfyUI-Nodes%201.x%20%2B%202.x-a78bfa?style=for-the-badge&labelColor=11131a"></a>
@@ -19,10 +19,10 @@
 </p>
 
 > [!TIP]
-> **Start with Prompt Palette.** The Combinatorial and Weight Controller nodes are specialized companions—not requirements. Add them only when your workflow needs batch expansion or dedicated prompt-weight routing.
+> **Start with Prompt Palette.** The Combinatorial, Weight Controller, and Regional LoRA Refiner nodes are specialized companions—not requirements. Add them only when your workflow needs batch expansion, dedicated prompt-weight routing, or multi-pass regional LoRA isolation.
 
 <p align="center">
-  <a href="#whats-new">What's New in 2.1.1</a> ·
+  <a href="#whats-new">What's New in 2.1.2</a> ·
   <a href="#choose-your-node">Suite</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#prompt-palette">Editor</a> ·
@@ -33,7 +33,8 @@
   <a href="#main-sidebar">Sidebar &amp; Styles</a> ·
   <a href="#combinatorial">Combinatorial</a> ·
   <a href="#weight-controller">Weight Controller</a> ·
-  <a href="#resolution-selector">Resolution Selector</a> ·
+  <a href="#moss-studio">Spatial &amp; Regional LoRAs</a> ·
+  <a href="#resolution-selector">ResPal</a> ·
   <a href="#labelpal">LabelPal &amp; Workflows</a> ·
   <a href="#wildcard-syntax">Syntax</a> ·
   <a href="#troubleshooting">Reference</a>
@@ -42,22 +43,26 @@
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
 <a id="whats-new"></a>
-## What's New in 2.1.1
+## What's New in 2.1.2
 
-Prompt Palette **2.1.1** focuses on everyday prompting speed, safe 1-click prompt cleanup, and faster ways to navigate tools, LoRA folders, and generation history—shown below across seven built-in Theme Studio palettes (**Deep Space**, **Abyss**, **Graphite Mint**, **Porcelain**, **Pine Ridge**, **Cherry Cola**, and **Cinder**).
+Prompt Palette **2.1.2** introduces dedicated **Studios** for LoRAs, Wildcards, Related Tags, and MOSS Spatial Painting, adds **Zero-Bleed Spatial LoRA Routing** with a new **Regional LoRA Refiner (Multi-Pass)** node, and brings **Interactive `$param` Recipe Controls**, an upgraded **Generation Inspector**, and major **LabelPal** & **ResPal** upgrades.
 
-- **Command Palette (`Ctrl/Cmd+K`) & Quick-Start Pills:** Fuzzy-search toolbar actions, cleanup tools, Quick Slots **A–D**, sidebar tabs, and Starter Packs—plus optional, dismissible quick-start pills inside an empty focused editor.
-- **Smart Paste for Civitai & A1111 Prompts:** Paste a multi-line generation block to preview and split Positive/Negative text, strip `Steps:` / sampler metadata, dock `<lora:...>` tags into `# --- LoRAs ---`, apply the seed, or split clauses straight into **Fields**.
-- **1-Click Prompt Hygiene & Model Adaptation:** Deduplicate tags and clean separators with **Tidy & Deduplicate**, or convert phrasing with **Adapt for Model** (**FLUX**, **Krea 2**, **Qwen / Wan / Z-Image**, **SDXL / Illustrious / Pony**, **Booru**, and **Anima**)—always with a diff preview and single `Ctrl/Cmd+Z` undo step.
-- **Pre-Flight Asset & Duplicate Checks:** Spot duplicate clauses and missing local `embedding:...` or `<lora:...>` files in the Status Bar, **Prompt Doctor**, and **Prompt Inspector** before spending GPU time.
-- **Inline Wildcard & Choice Quick-Swap:** `Alt/Option+Click` (or right-click → **Peek / swap token…**) on any `__wildcard__` or `{a|b|c}` choice group to browse options with thumbnails, reroll that slot, or pin a pick in place.
-- **Token & Weight Breakdown + Chunk Marker:** Inspect a color-coded per-Field / per-clause token share bar (`75` CLIP tokens per chunk) in **Prompt Inspector**, scrub clause weights by `±0.05`, or enable the optional **CLIP-L chunk boundary marker**.
-- **LoraPal Fave Folders, History Sorting & Minimal Toolbars:** Star favorite LoRA folders (`Fave Folders` + `All Fave` jump bar), sort **Recent Generations** by **Newest ↓** or **Oldest ↑**, and hide **Refine**, **Ports**, **Zen**, or the entire toolbar (`All toolbar off`) down to the corner **Settings** gear with **Manage ports…**.
-- **Resolution Selector (Standalone Latent Utility):** Pick a model architecture (**SDXL / Pony / Illustrious** `4ch`, **Flux.1 / SD3 / Z-Image / Anima / Krea 2** `16ch`, **Qwen-Image** `16ch @ 1328²`, **MOSS-Image / Flux.2** `128ch`, or **SD 1.5** `4ch`), choose a **0.25–4 MP** tier and aspect ratio (`⇄ Swap` included), and emit a snapped native `LATENT` plus `Width` and `Height` (`INT`) in any ComfyUI graph.
-- **LabelPal & 13 Updated Bundled Workflows:** Organize any ComfyUI graph with the standalone **LabelPal** node (**8** color presets, **5** style variants including frameless **Text** headers, **4** text sizes, inline View/Edit mode, `TAG · Heading` eyebrow badges, and rich note formatting)—featured across **13 updated bundled workflows** in [`workflows/`](workflows/) with **5** color-coded stage groups, pre-configured **Fields** workspaces, `Model (passthrough)` routing, and **Resolution Selector** matched to each of the **11** image workflows.
+- **Unified LoraPal Studio (3-Pane Workspace):** Rebuilt across both the floating sidecar (`940×680` up to `1440×1040`) and the sidebar **LoRAs** tab (adaptive compact mode `< 720px`) with a **Nav Rail** (Smart Views, auto-discovered Base Model facets, Favorite Folders, and hierarchical Folder Tree), **Catalog Canvas** with Batch Selection, and a persistent contextual right pane (**Inspector**, pro **Deck** with `↑`/`↓` reordering & Spatial MOSS LoRAs, **Audition** Lab, and **Settings**) with zero floating flyout overlap.
+- **MOSS Spatial Layout & Painting Studio + Zero-Bleed Spatial LoRAs:** Paint and arrange regions (`rect`, `brush`, `lasso`, `polygon`) with **Split Sweeps**, X-Ray overlay, perceptual color naming, and bidirectional MOSS / SFT JSON sync. Assign per-box `@lora` tags with `Strict` / `Natural` / `Soft` feathering and isolate them via **Hooks (1-Pass)** (`comfy.hooks`, keeping the base `MODEL` clean) or **Multi-Pass** deferral.
+- **Regional LoRA Refiner (Multi-Pass) Node & 14th Workflow:** New 6th node (`PromptPaletteRegionalRefiner`) that sequentially refines each bounding-box character/region with a feathered latent `noise_mask` (or external YOLO/SAM `region_masks`) at `0.45–0.65` denoise with only that single LoRA loaded—paired with the new [`prompt_palette_moss_sft_multipass_characters.json`](workflows/prompt_palette_moss_sft_multipass_characters.json) workflow.
+- **Library Studio (Opt-in Wildcard Picker):** Upgrade `__` wildcard autocomplete to a spacious two-pane studio with a color-coded folder tree, **Chips / Gallery** views, Mode & Weight composer bar, whole-folder `+ Pool **/*` globs, inline searchable **Peek** Line Explorer (exact line insert, `{a|b}` choice builder, `🎲 Bake` roll), and `+ Stack` multi-pick bar.
+- **Related Tags & Tag Expansion Studio (`Alt+R`):** Explore offline Booru tag suggestions backed by `62` curated strictly-SFW semantic tag groups across `10` color-coded **Prompt Explorer** domains, with per-facet indicator lights, live `✓` in-prompt badges, cross-tree filtering, and `Shift+Click` swap.
+- **Interactive Recipe Parameters (`$param`) & Multi-Encoder Token Budgets:** Declare **Select**, **Number slider**, **Toggle**, and **Text** controls directly on a node (synced to backend execution, live preview, and Quick Slots `A–D`), and inspect token budgets across **CLIP-L (`75t` chunked)** plus unchunked **T5, Qwen, MOSS, and Anima** profiles.
+- **Upgraded Generation Inspector:** Step through runs with **Prev/Next (`Alt+←`/`Alt+→`)**, toggle **Wide** mode, switch **All / Final / Original / Diff** with inline `<ins>`/`<del>` highlights, inspect default-open rich LoRA cards (`Copy Dock` / `Copy names` / `Add to Prompt`), edit **Notes & Tags** inline, and export **A1111, Full info, Markdown, Workflow, or `.json`**.
+- **Expanded LabelPal & ResPal + Universal Wildcard Library:** **LabelPal** now offers **8 themes** (including torn-edge **Washi Tape**, dog-ear **Sticky**, **Pill**, and swallowtail **Bookmark**), **any-color `#HEX` picker**, **vertical spine labels**, interactive `- [ ]` checklists, and **Bookmark Navigator (`Alt+Click`)**; **ResPal** adds true-to-shape SVG aspect tiles, a scaling hero SVG preview, and Portrait/Square/Landscape segmented controls; and [`wildcards/`](wildcards/) bundles a standalone **136-file / 4,305-entry** strictly-SFW Universal Wildcard Library.
+
+<details>
+<summary><strong>Release history (2.0.5 – 2.1.1) &amp; 2.1.1 visual showcase</strong> — see <a href="CHANGELOG.md">CHANGELOG.md</a> for full notes</summary>
+
+- **2.1.1 — Prompting Ergonomics, Hygiene & Discoverability:** **Command Palette (`Ctrl/Cmd+K`)** & empty-state Quick-Start pills; **Smart Paste** for Civitai/A1111 prompt blocks; diff-previewed **Tidy & Deduplicate** & **Adapt for Model** (`FLUX`, `Krea 2`, `Qwen / Wan / Z-Image`, `SDXL / Illustrious / Pony`, `Booru`, `Anima`); pre-flight missing `embedding:...` / `<lora:...>` & duplicate checks; `Alt/Option+Click` **Inline Wildcard & Choice Quick-Swap**; **Token & Weight Breakdown** + opt-in **CLIP-L chunk boundary marker**; **LoraPal Fave Folders**, **Newest ↓ / Oldest ↑** history sorting, minimal toolbar toggles, **ResPal**, **LabelPal**, and refreshed bundled workflows.
 
 <p align="center">
-  <img src="docs/assets/readme/v211-features-card.svg" alt="Prompt Palette 2.1.1 function and use info cards covering Command Palette, Smart Paste, Hygiene and Adapt, Pre-Flight and Tokens, Inline Quick-Swap, and Resolution Selector plus LabelPal" width="900" />
+  <img src="docs/assets/readme/v211-features-card.svg" alt="Prompt Palette 2.1.1 function and use info cards covering Command Palette, Smart Paste, Hygiene and Adapt, Pre-Flight and Tokens, Inline Quick-Swap, and ResPal plus LabelPal" width="900" />
 </p>
 
 <p align="center">
@@ -88,9 +93,6 @@ Prompt Palette **2.1.1** focuses on everyday prompting speed, safe 1-click promp
   <img src="docs/screenshots/v211-07-lorapal-toolbar.png" alt="07 LoraPal Fave Folders, Recent Generations sorting, and minimal toolbar controls in Cinder dark-black theme" width="860" />
 </p>
 
-<details>
-<summary><strong>Release history (2.0.5 – 2.1.0)</strong> — see <a href="CHANGELOG.md">CHANGELOG.md</a> for full notes</summary>
-
 - **2.1.0 — Style Studio, Expanded Starter Packs & Visual Polish:** Opt-in **Style Studio** sidecar (`94` Krea 2 & MOSS-Image entries across `12` facets + `8` curated mixes, Mix Composer, MOSS dialects, conflict/buzzword lint) and **Style autocomplete** (`style:`, `cam:`, `lens:`, `light:`, `krea2:`, `moss:`); expanded **Starter Packs (`v2.2.0`)** across `12` model packs (`Universal` 54, `KREA 2` 50, `MOSS-Image` 30, and more); Civitai-style right-hand **Generation Inspector** flyout; and unified virtualized **Gallery, Masonry, Filmstrip, and List** views with `Natural` aspect ratios across **Recent Generations**, **LoraPal**, and **Explore**.
 - **2.0.9 — Keep & Evolve:** Keeper reference pinning, 4-candidate A/B wipe comparison, Promote & Refine (`Commit / Cancel`), pop-out LoRA Model Info flyout, sidebar **LoRAs** tab, per-field IN/OUT sockets, named A–D drafts, Find & Replace previews, compact top-edge **Ports** with 16 saved layouts, toolbar **Seed** pill, and auto-hiding status bar.
 - **2.0.8 — LoraPal & Flexible Workspaces:** Local LoraPal browser and Audition Lab, adjustable multi-column Fields, Tiles and Contact Sheet library views, A–D quick slots, Seed Lab, Anima 1.0 weighting mode, Settings search, and optional library intelligence.
@@ -116,10 +118,11 @@ Prompt Palette **2.1.1** focuses on everyday prompting speed, safe 1-click promp
 | **Prompt Palette** | Everyday prompt writing, wildcard browsing, Fields workspaces, LoRAs, previewing, and optional encoding | Resolved prompt text, optional positive/negative conditioning, model/CLIP passthrough, seed, variables, and wildcard metadata |
 | **Prompt Palette (Combinatorial)** | Producing many deliberate prompt variations from one template | Lists of prompts, seeds, wildcard metadata, per-field outputs, and optional per-prompt conditioning/model/CLIP outputs |
 | **Prompt Palette (Weight Controller)** | Applying and translating explicit `(phrase:weight)` instructions for different text backends | Backend-ready text, raw weight dictionary, compatibility text, optional conditioning, and model/CLIP passthrough |
-| **Resolution Selector** | Architecture-aware aspect-ratio picking and empty `LATENT` generation | Native `LATENT` (`4ch`, `16ch`, or `128ch`) plus snapped `Width` and `Height` (`INT`); works standalone in any workflow |
-| **LabelPal** | Organizing any ComfyUI workflow with color-coded section banners, setup guides, and sticky-note callouts | Purely visual canvas card (zero execution cost; works standalone with or without Prompt Palette) |
+| **ResPal** | Architecture-aware aspect-ratio picking and empty `LATENT` generation | Native `LATENT` (`4ch`, `16ch`, or `128ch`) plus snapped `Width` and `Height` (`INT`); works standalone in any workflow |
+| **LabelPal** | Organizing any ComfyUI workflow with color-coded section banners, Washi tape, sticky notes, and bookmark jumps | Purely visual canvas card (zero execution cost; works standalone with or without Prompt Palette) |
+| **Regional LoRA Refiner (Multi-Pass)** | Eliminating face/identity bleed when multiple character LoRAs appear in one MOSS spatial layout | Refined `LATENT` after sequential per-box single-LoRA KSampler passes (`0.45–0.65` denoise) with feathered `noise_mask` or external YOLO/SAM masks |
 
-All five nodes appear under the **PromptPalette** category. The three prompt nodes share autocomplete, shortcuts, and theme settings, while **Resolution Selector** and **LabelPal** work independently in any ComfyUI graph.
+All six nodes appear under the **PromptPalette** category. The three prompt nodes share autocomplete, shortcuts, and theme settings, while **ResPal**, **LabelPal**, and **Regional LoRA Refiner (Multi-Pass)** slot cleanly into any compatible ComfyUI graph.
 
 ### Compact Ports & Saved Port Layouts
 
@@ -181,7 +184,7 @@ Restart ComfyUI and hard-refresh the browser after frontend updates.
 
 ### Wildcard library location
 
-By default, Prompt Palette creates and scans `ComfyUI/wildcards/`, supporting nested `.txt`, `.yaml`, and `.yml` libraries. Choose a different folder in **Settings** on the machine running ComfyUI, or configure `wildcards_config.json` / a `wildcards:` entry in ComfyUI's `extra_model_paths.yaml`.
+By default, Prompt Palette creates and scans `ComfyUI/wildcards/`, supporting nested `.txt`, `.yaml`, and `.yml` libraries. Choose a different folder in **Settings** on the machine running ComfyUI, or configure `wildcards_config.json` / a `wildcards:` entry in ComfyUI's `extra_model_paths.yaml`. Want a ready-to-use pack? The repository also includes a standalone strictly-SFW **Universal Wildcard Library** in [`wildcards/`](wildcards/) (**136** `.txt`/`.yaml` files, **4,305** entries across `scene/`, `lighting/`, `prompting/`, and `characters/`) that you can copy into your wildcards folder.
 
 ```text
 ComfyUI/wildcards/
@@ -305,6 +308,7 @@ Enable **Adjustable Recipe Workspace** in **Settings → Power tools** to organi
 - **Per-field `IN` and `OUT` sockets:** In **Field settings**, enable **Input text → Socket** (`In: <Field>`, inserted before or after widget text, with pre-run **Import** and **Disconnect** actions) and **Output text → Socket (STRING)** (`Out: <Field>`, exposing that field's resolved text for regional conditioning—and emitting a matching list on **Combinatorial**).
 - **Grid layout & accents:** Choose **1, 2, 3, or Auto-fit** columns, drag field bottom grips with **8px** snapping (double-click to reset), and apply accents to **Field and title**, **Field only**, **Title only**, or **No accent**.
 - **Starter Layouts, Presets & Snapshots:** Load starters for **FLUX · Natural language**, **Realistic photo**, **Video & Motion (Wan / Hunyuan)**, **Anime image**, **Portrait**, **Character sheet**, **Scene**, **Product render**, **Anima Structure**, and **Negative prompt set**—or save your own field presets and **Snapshots & variants**.
+- **Interactive Recipe Parameters (`$param` Controls):** Turn `${var}` prompt variables into live **Select**, **Number slider**, **Toggle**, or **Text** controls directly on the node (zero-height when empty; open via Command Palette or quick-promote pills). Parameter values sync automatically to backend execution, live preview, and Quick Slots **A–D**.
 
 ### Prompt Library, Recipes, Stash & Starter Packs
 
@@ -385,18 +389,27 @@ Leave every extra socket closed when you only need resolved text, or enable what
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
 <a id="lorapal"></a>
-## LoraPal — Local LoRAs, Model Info & Audition Lab
+## LoraPal Studio — Local LoRAs, Inspector, Deck & Audition Lab
 
-Browse your local LoRA collection from the **LoraPal** toolbar button (a moveable, resizable floating sidecar with **Follow node** tracking) or from the **LoRAs** tab in ComfyUI's main sidebar. Everything stays **100% local**—LoraPal reads `.civitai.info`, `.metadata.json`, `.rgthree-info.json`, `.txt`, embedded safetensors metadata, and adjacent image/video previews (`.png`, `.jpg`, `.webp`, `.gif`, `.avif`, `.bmp`, `.mp4`, `.webm`, `.m4v`) without fetching anything online.
+Browse your local LoRA collection from the **LoraPal** toolbar button (a moveable, resizable **3-pane Studio** sidecar, `940×680` default up to `1440×1040`, with **Follow node** tracking) or from the **LoRAs** tab in ComfyUI's main sidebar (adaptive compact mode `< 720px` with top workspace tabs and a slide-over Folder Tree drawer). Everything stays **100% local**—LoraPal reads `.civitai.info`, `.metadata.json`, `.rgthree-info.json`, `.txt`, embedded safetensors metadata, and adjacent image/video previews (`.png`, `.jpg`, `.webp`, `.gif`, `.avif`, `.bmp`, `.mp4`, `.webm`, `.m4v`) without fetching anything online.
 
-<p align="center">
-  <img src="docs/artwork/screenshots/lorapalinfo.png" alt="LoraPal sidecar showing Active in Prompt deck, Masonry LoRA library with video and image previews, LoRA Audition Lab, and the pop-out Model Info flyout" width="900" />
-</p>
+<table>
+  <tr>
+    <td width="68%" align="center" valign="top">
+      <img src="assets/features/lorapal.png" alt="LoraPal 3-Pane Studio showing Nav Rail, Masonry LoRA Catalog, and Inspector" width="580" /><br>
+      <sub><strong>LoraPal 3-Pane Studio</strong> · Nav Rail, Masonry Catalog &amp; docked Inspector</sub>
+    </td>
+    <td width="32%" align="center" valign="top">
+      <img src="assets/features/lorapal-deck.png" alt="Active LoRA Deck showing stacked Model and CLIP sliders, Mute, Audition, Swap, Link controls, and Saved LoRA Sets" width="280" /><br>
+      <sub><strong>Active LoRA Deck</strong> · M/C sliders, Mute, reorder &amp; Saved LoRA Sets</sub>
+    </td>
+  </tr>
+</table>
 
-- **Pop-out Model Info flyout:** Click any card or **ⓘ** to inspect artwork (and step through multiple local images/videos), base model/version pills, author byline, file size, description, tags, suggested strength, **Copy triggers** / clickable trigger chips, per-LoRA **Color** swatches, and **Set image** custom artwork (up to 8 MB, stored per-user without touching model folders).
-- **Active in Prompt & `# --- LoRAs ---` docking:** Newly added LoRAs start at strength **1.0** with quick **1.0** resets, independent **Model / CLIP** strengths, non-destructive **Mute**, **Swap**, **Saved LoRA sets**, and automatic trailing `# --- LoRAs ---` prompt docking that keeps inline choices and rules intact.
-- **LoRA Audition Lab:** Compare strengths and alternatives with one-click presets (**Subtle 0.35**, **Balanced 0.70**, **Full 1.00**, **Punchy 1.25**, **A/B Trial**, **3-Step**, **5-Step Sweep**) and variation modes (`Cycle`, `Seeded trial`, `Combinatorial batch`).
-- **Four virtualized views:** Switch freely between **Gallery**, **Masonry**, **Filmstrip**, and **List** with **80–240px** card scaling and shorthand `<lora:name>` (`1.0`) support. See the [LoRA guide](LORA_GUIDE.md) for full wiring and execution details.
+- **Nav Rail & Smart Discovery:** Filter instantly with **Smart Views** (`All`, `Active`, `Favorites`, `Fave Folders`, `Has Triggers`, `Similar Names`, `Missing Preview`), auto-discovered **Base Model** facets, pinned **Favorite Folders**, and a collapsible hierarchical **Folder Tree**.
+- **Strict 4-Action Workflow & Persistent Contextual Pane:** Clicking a card focuses the docked right-hand **Inspector** (zero floating flyout overlap) with hero artwork, multi-preview stepping, live strength sliders when active, clickable trigger chips with `✓` present badges, per-LoRA **Color** swatches, custom artwork (**Set image**, up to 8 MB), and **Similar & Folder Siblings**. Use `Space` / `Ctrl` / `Shift+Click` for **Batch Selection** and `+ Add` / `✓ Active` / **Swap** with live Undo recovery.
+- **Pro Deck Mixer & `# --- LoRAs ---` Docking:** Manage active LoRAs with thumbnails, independent **Model / CLIP** sliders, Link/Split toggle, `1.0` reset, non-destructive **Mute**, `↑`/`↓` **reordering**, **Spatial MOSS Box LoRAs**, and integrated **Saved LoRA Sets**—automatically docked into trailing `# --- LoRAs ---` blocks that keep inline choices and rules intact.
+- **LoRA Audition Lab & Virtualized Views:** Compare strengths with presets (**Subtle 0.35**, **Balanced 0.70**, **Full 1.00**, **Punchy 1.25**, **A/B Trial**, **3-Step**, **5-Step Sweep**), visual sweep step builders, and multi-LoRA comparisons across **Gallery**, **Masonry**, **Filmstrip**, and **List** views (`80–240px` scaling, shorthand `<lora:name>` support). See the [LoRA guide](LORA_GUIDE.md) for wiring and execution details.
 
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
@@ -405,20 +418,13 @@ Browse your local LoRA collection from the **LoraPal** toolbar button (a moveabl
 
 Enable local run history under **Library → Recent Generations** or open the dedicated **Generations** sidebar tab (**Tab ↗** or **Sidebar settings → Recent Generations tab**). Existing ComfyUI outputs can also be pulled in via **Import ComfyUI history**.
 
-<table>
-  <tr>
-    <td width="46%" align="center" valign="top">
-      <img src="docs/artwork/screenshots/sidebarrecentgenview1.png" alt="ComfyUI sidebar Generations tab in Filmstrip/detail view with search, favorites, and date filters" width="320" /><br>
-      <sub><strong>Generations tab</strong> · Gallery, Masonry, Filmstrip, and List views</sub>
-    </td>
-    <td width="54%" align="center" valign="top">
-      <img src="docs/artwork/screenshots/recentgeninfopanel.png" alt="Pop-out Generation Inspector showing artwork, run parameters, Raw Input vs Final Resolved prompt, wildcard selections, models, and generation settings" width="380" /><br>
-      <sub><strong>Generation Inspector</strong> · Raw vs Resolved prompts, wildcards, LoRAs, and workflow copy</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/features/genpal.png" alt="Generation Inspector flyout showing Prompts and Expansion with Final Resolved Positive, Original Raw Positive, inline expansion diff, and collapsible metadata sections" width="460" />
+</p>
 
-- **Generation Inspector:** Click any card to open a non-obstructing right-hand flyout with full-size image inspection, **Raw Input** vs **Final Resolved** prompt blocks, exact wildcard & choice selections, color-matched LoRA cards, click-to-copy **Generation Settings** tiles, and a collapsible **Workflow & Nodes** filter (**All / Prompting / Sampling / Models**) for copying one node, a subset, or the full workflow. Navigate with `Arrow` keys, `Home`, `End`, and `Esc`.
+![Keep & Evolve in-node Refine workflow with Variation Lab Keep and diff comparison](assets/features/keep-and-evolve.png)
+
+- **Generation Inspector:** Click any card to open a non-obstructing right-hand flyout with **Prev/Next (`Alt+←`/`Alt+→`)**, **Wide** toggle, **Expand/Collapse all**, and a sticky jump bar. Inspect **Prompts & Expansion** (`All` / `Final` / `Original` / `Diff` with inline `<ins>`/`<del>` diffs and prefix/suffix/enhancer chips), default-open rich **LoRA cards** (strength meters, spatial/dynamic/Civitai/trigger chips, `Copy Dock` / `Copy names` / `Add to Prompt`), inline **Notes & Tags**, searchable **Workflow & Nodes** filters, **Structured JSON / API Prompt / Embedded Chunks**, and 1-click **A1111 / Full info / Markdown / Workflow / `.json`** exporters.
 - **Keep & Evolve & A/B Wipe:** Pin any generation as a node's **Keeper** reference without touching your active text. Queue up to **4** candidates into **Compare**, inspect **Prompt differences**, slide an interactive **A/B wipe** divider (`Arrow` keys + **Center**), or **Export JSON**.
 - **Promote… & Refine:** Review recorded prompts or full authored **Fields** before promoting them into your active editor or any **A–D** draft (with overwrite diff review), or click **Refine** to iterate in-node with **Commit / Cancel** protection.
 
@@ -446,10 +452,20 @@ Prompt Palette's autocomplete adapts to what you type—with optional thumbnails
   </tr>
 </table>
 
-- **Wildcard (`__`) & LoRA (`<lora:`) suggestions:** Type `__` to search your local wildcard folders with optional thumbnail previews, Favorites, Recent, and RECIPES. Toggle **Images** directly in the menu footer.
-- **Offline Booru & Custom Words:** Enable under **Settings → Editor & suggestions** (**Off**, **Auto**, or **On demand** via `Ctrl+Space`). Filter by `artist:`, `character:`, `series:`, `general:`, or `meta:` (aliases `art:`, `char:`, `copy:`, `gen:`), toggle **underscores → spaces** and **append comma**, mark already-present tags with `✓`, or click **+ Custom word** / **Manage** / **Save as list** (saved locally in `prompt_palette/autocomplete.txt`).
+- **Wildcard (`__`), LoRA (`<lora:`) & Opt-in Library Studio:** Type `__` to search your local wildcard folders with optional thumbnail previews, Favorites, Recent, and RECIPES. Click **Studio** in the menu footer (or enable **Library Studio** in Settings) to upgrade `__` into a spacious two-pane picker with a color-coded folder tree, **Chips / Gallery** views, Mode & Weight composer bar, whole-folder `+ Pool **/*` globs, inline searchable **Peek** Line Explorer (exact line insert, `{a|b}` choice builder, `🎲 Bake` roll), and `+ Stack` multi-pick bar.
+- **Offline Booru, Custom Words & Related Tags Studio (`Alt+R`):** Enable under **Settings → Editor & suggestions** (**Off**, **Auto**, or **On demand** via `Ctrl+Space`). Filter by `artist:`, `character:`, `series:`, `general:`, or `meta:` (aliases `art:`, `char:`, `copy:`, `gen:`), toggle **underscores → spaces** and **append comma**, mark already-present tags with `✓`, or manage custom words (`prompt_palette/autocomplete.txt`). Press **`Alt+R`** (or right-click → **Related Tags…**) on any tag to open the **Tag Expansion Studio**—backed by `62` curated strictly-SFW semantic tag groups across `10` color-coded **Prompt Explorer** domains with glowing facet indicators, live `✓` in-prompt badges, cross-tree filtering, session stack dock, and `Shift+Click` replace.
 - **Anima `@artist` search:** Type `@` followed by a name to search the bundled **Anima artist snapshot** (`59k+` names) and insert `@artist name` (distinct from sequential `__@wildcard__`).
 - **Opt-in Style autocomplete:** When enabled in Settings, prefix queries with `style:`, `cam:`, `lens:`, `angle:`, `framing:`, `pose:`, `expr:`, `light:`, `atmo:`, `comp:`, `krea2:`, or `moss:` to insert curated Krea 2 & MOSS phrases verbatim without Booru underscore/parenthesis transforms.
+
+<p align="center">
+  <img src="assets/features/library-studio.png" alt="Library Studio two-pane wildcard picker showing Quick Views, color-coded Folders, visual Gallery cards, hover preview, and Peek/Bake controls" width="860" /><br>
+  <sub><strong>Library Studio</strong> · two-pane wildcard picker with folder tree, gallery cards, hover preview &amp; Peek/Bake</sub>
+</p>
+
+<p align="center">
+  <img src="assets/features/related-tags-studio.png" alt="Related Tags and Tag Expansion Studio showing Related Folders, Explore Prompt Tree with in-prompt badges, and categorized Booru tag cards" width="820" /><br>
+  <sub><strong>Related Tags Studio (<code>Alt+R</code>)</strong> · semantic tag folders, Prompt Explorer tree &amp; live <code>✓</code> badges</sub>
+</p>
 
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
@@ -474,6 +490,8 @@ Click any entry's **pencil** to edit its saved lines in a full-featured shared d
 ### Opt-in Style Studio (Krea 2 & MOSS-Image)
 
 Enable **Style Studio** in **Settings → Editor & suggestions** to add a floating **Style Studio** sidecar tuned for **Krea 2** natural-language photography/editorial prompts and **MOSS-Image** prompting (**Caption**, **Ordered Tags**, and **Spatial JSON** dialects):
+
+![Style Studio sidecar with Krea 2 and MOSS facets, curated mixes, and Mix & Composer preview](assets/features/style-studio.png)
 
 - Browse **94** SFW style, medium, camera, lens, angle, framing, pose, expression, lighting, atmosphere, composition, and syntax entries plus **8** curated mixes across **12 facets**.
 - Stage multiple entries into the **Mix & Composer** tray, toggle **Subject-First** vs **Scene-First** word-budget ordering or **`Mix {%a|b}`** variation blocks, format `"Quoted Text"` typography, check **conflict & buzzword lint** + quick token estimates, and add a safe MOSS negative helper.
@@ -556,27 +574,38 @@ a portrait of a (red fox:1.35), dusk lighting, (blurry:-0.8)
 
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
-<a id="resolution-selector"></a>
-## Resolution Selector
+<a id="moss-studio"></a>
+## MOSS Spatial Layout & Painting Studio + Regional LoRA Refiner
 
-**Resolution Selector** is a standalone, model-aware aspect-ratio picker and empty `LATENT` generator. Drop it into any ComfyUI workflow (with or without Prompt Palette) to eliminate wrong-channel latent errors and manual dimension math across **Nodes 1.x** and **Nodes 2.x**.
+Design spatial compositions visually inside the dual-mode **MOSS Spatial Layout & Painting Studio** sidecar—and assign character or style LoRAs directly to individual bounding boxes without face or identity bleed.
 
 <p align="center">
-  <img src="docs/assets/readme/reso-selector-card.svg" alt="Resolution Selector function and use info card showing architecture profiles, MP and aspect controls, and native LATENT outputs" width="900" />
+  <img src="assets/features/scene-deck.png" alt="MOSS Spatial Layout and Painting Studio showing bounding-box canvas, Pro Inspector, Spatial LoRA routing, live MOSS JSON, and side-by-side Prompt Palette node" width="900" />
 </p>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-reso-flux.jpg" alt="Resolution Selector set to Flux.1 / SD3 / Z-Image / Anima / Krea 2 (16ch, ÷16) at 1024x1024" width="430" /><br>
-      <sub><strong>16ch Profile (Flux.1 / SD3 / Z-Image / Anima / Krea 2)</strong> · 1:1 at 1 MP (<code>1024×1024</code>)</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-reso-moss.jpg" alt="Resolution Selector set to MOSS-Image / Flux.2 (128ch, ÷16) at 1936x1088 16:9 2 MP" width="430" /><br>
-      <sub><strong>128ch Profile (MOSS-Image / Flux.2)</strong> · 16:9 at 2 MP (<code>1936×1088</code>)</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/workflows/prompt_palette_moss_sft_multipass_characters.png" alt="Zero-Bleed Multi-Character LoRA Separation workflow showing Pass 1 Base Layout wired into Pass 2+ Regional LoRA Refiner (Isolated per Box)" width="900" />
+</p>
+
+- **Layout & Paint Canvas:** Draw or paint regions using `rect`, `brush`, `lasso`, and `polygon` tools with a 12-pigment palette, perceptual color naming, `subtle` / `normal` / `focal` emphasis, **Split Sweeps** multi-box decomposition, X-Ray preview, exact `abs_centralized` `yxyx` coordinate math, offline natural-language layout parsing, and bidirectional standard MOSS / ComfyUI SFT JSON sync.
+- **Zero-Bleed Spatial LoRA Routing:** Type `@lora` inside any bounding box to attach a regional LoRA chip (with weight, `Strict` / `Natural` / `Soft` feathering, trigger insertion, and synced **LoraPal Deck** controls). Choose between two isolation modes:
+  - **Hooks (1-Pass):** Routes regional LoRAs via native ComfyUI `comfy.hooks` with core-exclusive anti-bleed masks, background mask isolation, and optional `Start %` / `End %` / `Pose First (0.15)` timing—leaving the base `MODEL` 100% clean.
+  - **Multi-Pass (`Regional LoRA Refiner (Multi-Pass)`):** Defers character LoRAs during Pass 1, then passes the base latent to the **Regional LoRA Refiner (Multi-Pass)** node (`PromptPaletteRegionalRefiner`), which sequentially refines each bounding-box character/region with a feathered latent `noise_mask` (or external YOLO/SAM `region_masks`) at `0.45–0.65` denoise with only that single LoRA loaded.
+
+<p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
+
+<a id="resolution-selector"></a>
+## ResPal
+
+**ResPal** is a standalone, model-aware aspect-ratio picker and empty `LATENT` generator. Drop it into any ComfyUI workflow (with or without Prompt Palette) to eliminate wrong-channel latent errors and manual dimension math across **Nodes 1.x** and **Nodes 2.x**.
+
+<p align="center">
+  <img src="assets/features/respal.png" alt="ResPal model-aware resolution selector for MOSS-Image / Flux.2 with hero SVG preview, tall-to-wide aspect tiles, megapixel ladder, and Snap divide-by-16 control" width="440" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/readme/reso-selector-card.svg" alt="ResPal function and use info card showing architecture profiles, MP and aspect controls, and native LATENT outputs" width="900" />
+</p>
 
 | Model Profile | Latent Format | Step Snap | Default | Sweet Spot |
 |---|---|---|---|---|
@@ -586,8 +615,8 @@ a portrait of a (red fox:1.35), dusk lighting, (blurry:-0.8)
 | **MOSS-Image / Flux.2** | `128ch` · `16×` downscale | `÷16` | `1024 × 1024` | `1 – 2 MP` |
 | **SD 1.5** | `4ch` · `8×` downscale | `÷64` | `512 × 512` | `0.25 – 0.5 MP` |
 
-- **Megapixel Tiers & Aspect Grid:** Pick `0.25`, `0.5`, `1`, `1.5`, `2`, `3`, or `4` MP (with model sweet-spot and safe-ceiling hints) and tap any preset ratio (`1:1`, `4:5`, `3:4`, `2:3`, `9:16`, `4:3`, `3:2`, `16:9`, plus `21:9` on SDXL and `1:1 HD` on SD 1.5).
-- **1-Click Orientation `⇄ Swap` & Custom Sizing:** Flip portrait ↔ landscape instantly, or type custom **Width**, **Height**, and **Batch** values with **Snap `÷16` / `÷64`** (the architecture's spatial downscale floor is always enforced even when step-snap is off).
+- **True-to-Shape SVG Aspect Tiles & Live Hero Preview:** Browse tall→wide SVG aspect tiles (`1:1`, `4:5`, `3:4`, `2:3`, `9:16`, `4:3`, `3:2`, `16:9`, plus `21:9` on SDXL and `1:1 HD` on SD 1.5) paired with a live hero SVG canvas preview (rule-of-thirds guides and scene glyph) that scales with node height and responds to keyboard `Arrow` / `Home` / `End` navigation.
+- **Portrait / Square / Landscape, `√MP` Ladder & Custom Sizing:** Switch orientation via the segmented control or rotating `⇄ Swap`, step across `0.25–4 MP` with `√MP` visual bars and `★` sweet-spot / over-ceiling cues, or type custom **Width**, **Height**, and **Batch** values with **Snap `÷16` / `÷64`** (the architecture's spatial downscale floor is always enforced even when step-snap is off).
 - **Clean Outputs:** Exposes `Latent` (`LATENT` with the profile's exact channel count and `downscale_ratio_spacial`), `Width` (`INT`), and `Height` (`INT`) for downstream samplers or upscale/crop nodes.
 
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
@@ -600,51 +629,44 @@ a portrait of a (red fox:1.35), dusk lighting, (blurry:-0.8)
 > [!TIP]
 > **Use LabelPal on its own in any workflow.** LabelPal has **zero backend execution cost** (`outputs = []`) and works completely independently—drop it into *any* ComfyUI graph (with or without Prompt Palette nodes) across **Nodes 1.x (LiteGraph)** and **Nodes 2.x** to turn messy node spaghetti into clean, readable stages.
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="middle">
-      <img src="docs/screenshots/v211-labelpal-banner.png" alt="LabelPal Workflow Overview banner in Cherry Cola style with eyebrow badge and edit button" width="760" /><br>
-      <sub><strong>Stage Banner</strong> · <code>TAG · Heading</code> eyebrow badges and inline Edit toggle</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-labelpal-start.jpg" alt="LabelPal Start Here card in Ocean Cyan showing numbered setup steps and inline code chips" width="380" /><br>
-      <sub><strong>Setup &amp; Component Card</strong> · numbered <code>1.</code> steps, bullets, and <code>code</code> chips</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-labelpal-tip.jpg" alt="LabelPal Prompting Tip card showing bold highlights, bullets, and inline code formatting" width="380" /><br>
-      <sub><strong>Prompting Tip Card</strong> · <code>- </code> bullets, <strong>bold</strong>, and color-coded accents</sub>
-    </td>
-  </tr>
-</table>
+![LabelPal showcase featuring frameless XL Header, Overview banner, interactive Start Here checklist, Washi Tape vertical spine, Sticky tip, and Pill badge](assets/features/labelpal.png)
 
 | LabelPal Feature | Details |
 |---|---|
 | **Standalone & Zero Cost** | Purely visual canvas node under **PromptPalette** (`outputs = []`, `is_output_node = False`); works in any ComfyUI graph without Prompt Palette. |
-| **8 Color Presets** | **Cinder Amber**, **Cherry Cola**, **Orange Fizz**, **Lime Mint**, **Ocean Cyan**, **Grape Pop**, **Cream Soda**, and **Graphite**. |
-| **5 Style Variants** | **Card** (glowing left bar), **Banner** (stage header), **Sticky** (warm note), **Minimal** (quiet heading), and **Text** (frameless floating text with no node box). |
-| **4 Text Sizes** | **S**, **M**, **L**, and **XL** typography scales for everything from compact callouts to canvas-wide headers. |
-| **Inline View / Edit Mode** | Click the pencil to edit title, note, color, style, or size on the canvas; compact cards temporarily expand while editing and restore on **Done** or `Esc` (`Ctrl/Cmd+Enter` still queues ComfyUI). |
-| **Rich Note Formatting** | Write `"TAG · Heading"` (or `"TAG // Heading"`) for an eyebrow badge; notes support `- ` bullets, `1. ` steps, `**bold**`, and `` `code` `` chips. |
+| **Any-Color + `#HEX` Picker** | Choose from **8 curated presets** (**Cinder Amber**, **Cherry Cola**, **Orange Fizz**, **Lime Mint**, **Ocean Cyan**, **Grape Pop**, **Cream Soda**, **Graphite**) or pick any custom color / `#HEX` value with perceptual palette derivation. |
+| **8 Style Themes** | **Card**, torn-edge **Washi Tape**, dog-ear folded **Sticky**, capsule **Pill**, swallowtail **Bookmark**, **Banner**, **Minimal**, and truly frameless **Text** (suppressing outer node chrome and badges). |
+| **Orientation, Icons & Alignment** | **Horizontal** or **Vertical** (`writing-mode: vertical-rl`) spine labels with smart W↔H flip, optional icons, alignment controls, and **S / M / L / XL** text sizes. |
+| **Bookmark Navigator & Style Copy** | Jump across canvas sections from the **Bookmark Navigator** popover or `Alt+Click` cycling, and right-click to **Copy / Paste Style** or **Auto-fit** cards. |
+| **Interactive Checklists & Rich Notes** | Write `"TAG · Heading"` (or `"TAG // Heading"`) for an eyebrow badge; toggle `- [ ]` / `- [x]` checklists directly in view mode, click `` `code` `` chips to copy, and use `- ` bullets, `1. ` steps, and `**bold**`. |
 
-### 13 Updated Bundled Workflows
+### 14 Updated Bundled Workflows
 
-Every bundled workflow in [`workflows/`](workflows/) has been refreshed for **2.1.1** with **5 color-coded stage groups**, pre-configured **Prompt Palette** Fields workspaces with `Model (passthrough)` routing, **Resolution Selector** matched to all **11 image workflows**, and **4 LabelPal nodes** (an XL frameless **Text** title header plus overview, setup, and tip cards):
+Every bundled workflow in [`workflows/`](workflows/) is refreshed for **2.1.2** with **5 color-coded stage groups**, pre-configured **Prompt Palette** Fields workspaces with `Model (passthrough)` routing, **ResPal** matched to all **12 image workflows**, and **4 LabelPal nodes** (an XL frameless **Text** title header plus overview, setup, and tip cards):
 
 <p align="center">
-  <img src="docs/assets/readme/workflows-overview-card.svg" alt="13 Updated Bundled Workflows 5-stage overview: Load Models, Prompt Palette, Resolution Selector and Guidance, Sample, and Decode and Save" width="900" />
+  <img src="docs/assets/readme/workflows-overview-card.svg" alt="13 Updated Bundled Workflows 5-stage overview: Load Models, Prompt Palette, ResPal and Guidance, Sample, and Decode and Save" width="900" />
 </p>
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-workflow-krea2.jpg" alt="Updated Krea 2 Turbo bundled workflow organized with 5 color-coded stage groups, Resolution Selector, Fields, and LabelPal cards" width="430" /><br>
-      <sub><strong>Krea 2 Turbo</strong> · 8-step editorial photography with Fields, Resolution Selector &amp; LabelPal</sub>
+      <img src="assets/workflows/prompt_palette_krea2_turbo_basic.png" alt="KREA 2 Turbo 2.1.2 bundled workflow organized with 5 color-coded stage groups, Fields, ResPal, and LabelPal cards" width="430" /><br>
+      <sub><strong>KREA 2 Turbo</strong> · 8-step editorial photography with Fields, ResPal &amp; LabelPal</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/v211-workflow-moss.jpg" alt="Updated MOSS Base INT8 bundled workflow organized with 5 color-coded stage groups, Resolution Selector, Skip-Layer Guidance, and LabelPal cards" width="430" /><br>
-      <sub><strong>MOSS Base INT8</strong> · separated loaders, Skip-Layer Guidance, Resolution Selector &amp; LabelPal</sub>
+      <img src="assets/workflows/prompt_palette_illustrious_xl_basic.png" alt="Illustrious XL 2.1.2 bundled workflow organized with 5 color-coded stage groups, positive and negative Prompt Palette nodes, ResPal, and LabelPal cards" width="430" /><br>
+      <sub><strong>Illustrious XL</strong> · character &amp; Booru tag studio with paired editors, ResPal &amp; LabelPal</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/workflows/prompt_palette_anima_basic.png" alt="Anima 1.0 2.1.2 bundled workflow organized with split loaders, paired positive and negative Prompt Palette nodes, ResPal, and LabelPal cards" width="430" /><br>
+      <sub><strong>Anima 1.0</strong> · split-loader character &amp; <code>@artist</code> studio with ResPal &amp; LabelPal</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="assets/workflows/prompt_palette_moss_base_int8.png" alt="MOSS-Image Base INT8 2.1.2 bundled workflow organized with separated loaders, Skip-Layer Guidance, ResPal, and LabelPal cards" width="430" /><br>
+      <sub><strong>MOSS-Image Base INT8</strong> · separated loaders, Skip-Layer Guidance, ResPal &amp; LabelPal</sub>
     </td>
   </tr>
 </table>
@@ -653,7 +675,7 @@ Every bundled workflow in [`workflows/`](workflows/) has been refreshed for **2.
 |---|---|
 | **Image Generation** | [`prompt_palette_sdxl_basic.json`](workflows/prompt_palette_sdxl_basic.json) · [`prompt_palette_illustrious_xl_basic.json`](workflows/prompt_palette_illustrious_xl_basic.json) · [`prompt_palette_pony_v6_xl_basic.json`](workflows/prompt_palette_pony_v6_xl_basic.json) · [`prompt_palette_anima_basic.json`](workflows/prompt_palette_anima_basic.json) · [`prompt_palette_qwen_image_basic.json`](workflows/prompt_palette_qwen_image_basic.json) · [`prompt_palette_krea2_turbo_basic.json`](workflows/prompt_palette_krea2_turbo_basic.json) · [`prompt_palette_z_image_turbo_basic.json`](workflows/prompt_palette_z_image_turbo_basic.json) |
 | **Video Generation** | [`prompt_palette_ltx23_t2v_basic.json`](workflows/prompt_palette_ltx23_t2v_basic.json) · [`prompt_palette_minimax_h3_t2v_basic.json`](workflows/prompt_palette_minimax_h3_t2v_basic.json) |
-| **MOSS-Image** | [`prompt_palette_moss_turbo_aio.json`](workflows/prompt_palette_moss_turbo_aio.json) · [`prompt_palette_moss_base_int8.json`](workflows/prompt_palette_moss_base_int8.json) · [`prompt_palette_moss_sft_caption.json`](workflows/prompt_palette_moss_sft_caption.json) · [`prompt_palette_moss_sft_layout.json`](workflows/prompt_palette_moss_sft_layout.json) |
+| **MOSS-Image** | [`prompt_palette_moss_turbo_aio.json`](workflows/prompt_palette_moss_turbo_aio.json) · [`prompt_palette_moss_base_int8.json`](workflows/prompt_palette_moss_base_int8.json) · [`prompt_palette_moss_sft_caption.json`](workflows/prompt_palette_moss_sft_caption.json) · [`prompt_palette_moss_sft_layout.json`](workflows/prompt_palette_moss_sft_layout.json) · [`prompt_palette_moss_sft_multipass_characters.json`](workflows/prompt_palette_moss_sft_multipass_characters.json) |
 
 <p align="center"><img src="docs/assets/readme/section-divider.svg" alt="" width="720"></p>
 
@@ -711,10 +733,12 @@ Nesting resolves innermost-first. Lines starting with `#` are treated as comment
 | `Ctrl/Cmd + F` / `Ctrl + H` (`Cmd + Option + F`) | Open Find / Replace with preview in the main prompt |
 | `Alt/Option + 1–4` (`+ Shift` to copy) | Switch to (or copy current draft into) quick draft **A–D** |
 | `Alt/Option + Click` a `__wildcard__` or `{choice}` | Peek options, reroll, or pin via **Quick-Swap** |
+| `Alt/Option + R` | Open **Related Tags & Tag Expansion Studio** for the tag under cursor |
 | `Shift + Click` on toolbar **Seed** pill | Open **Wheel of Fortune** directly |
 | `Ctrl + Space` | Open autocomplete in **On demand** mode or inside a library editor |
 | `Ctrl/Cmd + S` / `Ctrl/Cmd + F` in Edit drawer | Save wildcard file / Find within entry |
-| `Arrow keys` / `Home` / `End` in **Generation Inspector** | Step between generation cards or adjust the **A/B wipe** divider |
+| `Alt/Option + ← / →` (or `Arrow` / `Home` / `End`) in **Generation Inspector** | Step Prev/Next between generation cards or adjust the **A/B wipe** divider |
+| `Space` / `Ctrl` / `Shift + Click` in **LoraPal Studio** | Toggle **Batch Selection** without altering active prompt LoRAs |
 | `Esc` | Close the topmost active flyout, inspector, drawer, menu, or popup |
 | `Ctrl/Cmd + Enter` | Pass ComfyUI's run shortcut through while editing |
 | Right-click / `Alt/Option` + right-click prompt text | Prompt Palette actions / native spelling & OS edit tools |

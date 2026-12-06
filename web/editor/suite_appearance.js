@@ -8,6 +8,7 @@ import {
 import {
   loadTheme,
   BUILTIN_UI_THEMES,
+  normalizeUiThemeName,
   loadUiThemes,
   loadActiveUiThemeName,
 } from "./preferences.js";
@@ -18,11 +19,15 @@ import { sanitizeHexColor } from "./text_utils.js";
  * Combinatorial and Weight Controller are consumers only; all appearance writes
  * live in Prompt Palette's main Settings > Appearance surface.
  */
-export function readSuiteAppearanceSnapshot() {
+export function readSuiteAppearanceSnapshot(node = null) {
   const theme = loadTheme();
   const customThemes = loadUiThemes();
   const themes = { ...BUILTIN_UI_THEMES, ...customThemes };
-  const requestedName = loadActiveUiThemeName();
+  const nodeOverrideRaw = typeof node?.properties?.prompt_palette_ui_theme === "string"
+    ? node.properties.prompt_palette_ui_theme.trim()
+    : "";
+  const nodeOverride = nodeOverrideRaw ? normalizeUiThemeName(nodeOverrideRaw) : "";
+  const requestedName = (nodeOverride && themes[nodeOverride]) ? nodeOverride : loadActiveUiThemeName();
   const activeName = themes[requestedName] ? requestedName : "Cinder";
   const colors = themes[activeName] || BUILTIN_UI_THEMES.Cinder;
   const typography = {
@@ -45,7 +50,7 @@ export function readSuiteAppearanceSnapshot() {
 
 /** Apply the current suite appearance to PP-owned DOM surfaces and native node chrome. */
 export function applySuiteAppearance(node, ...targets) {
-  const snapshot = readSuiteAppearanceSnapshot();
+  const snapshot = readSuiteAppearanceSnapshot(node);
   clearLegacyPromptPaletteGlobalTheme();
   for (const target of targets.flat().filter(Boolean)) {
     applyPromptPaletteThemeScope(target, snapshot.colors, snapshot.typography, snapshot.effects);

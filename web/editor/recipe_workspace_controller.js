@@ -1212,6 +1212,7 @@ export function createRecipeWorkspaceController({ node, root, textarea, render, 
       else sync();
       refreshPresetOptions(); refreshChrome(); editors.forEach(e => e.repaint());
     }
+    if (fromConfigure) node._ppRecipeParams?.syncFromNode?.();
   }
   const settings = () => { if (state && state.view !== "workspace") reconcile({ commitPromptState: true }); rebuild(); };
   const nativeConfigure = node.configure;

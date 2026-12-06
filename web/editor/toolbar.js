@@ -7,6 +7,7 @@ import { isDialogOpen } from "./dialogs.js";
 export const TOOLBAR_BUTTONS = [
   ["btnGallery", "showGalleryBtn", "toggleGalleryBtn"],
   ["btnLoras", "showLorasBtn", "toggleLorasBtn"],
+  ["btnGenerations", "showGenerationsBtn", "toggleGenerationsBtn"],
   ["btnEdit", "showEditBtn", "toggleEditBtn"],
   ["btnImportImage", "showImportImageBtn", "toggleImportImageBtn"],
   ["btnRecipes", "showRecipesBtn", "toggleRecipesBtn"],
@@ -37,6 +38,12 @@ export function applyToolbarVisibility(root, theme, settingsRoot = root) {
     stylesBtn.hidden = !enabled;
     stylesBtn.toggleAttribute("data-toolbar-hidden", !enabled);
   }
+  const mossLayoutBtn = root.querySelector('[data-el="btnMossLayout"]');
+  if (mossLayoutBtn) {
+    const enabled = theme.mossLayoutEnabled === true;
+    mossLayoutBtn.hidden = !enabled;
+    mossLayoutBtn.toggleAttribute("data-toolbar-hidden", !enabled);
+  }
   if (theme.showSlotsBtn === false) root.dispatchEvent(new Event("pp-prompt-slots-hide"));
 }
 
@@ -53,7 +60,7 @@ const MODULES = [
   ["positiveAntonyms", "Positive Antonyms", "run"],
   ["promptSlots", "Slots A–D", "edit"],
   ["undo", "Undo", "edit"], ["redo", "Redo", "edit"], ["copy", "Copy", "edit"],
-  ["picker", "Library", "source"], ["styles", "Style Studio", "source"], ["loras", "LoraPal", "source"], ["importImage", "Import image", "source"],
+  ["picker", "Library", "source"], ["styles", "Style Studio", "source"], ["mossLayout", "MOSS Layout Studio", "source"], ["loras", "LoraPal", "source"], ["generations", "Recent Generations", "source"], ["importImage", "Import image", "source"],
   ["stash", "Stash", "source"], ["recipesShortcut", "Recipes", "source"], ["edit", "Edit library", "source"],
   ["refresh", "Rescan library", "view"], ["ioRailToggle", "Inputs / outputs", "view"],
   ["dayNightToggle", "Day / night", "view"], ["zenToggle", "Zen", "view"],

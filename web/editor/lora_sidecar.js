@@ -60,12 +60,17 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
     return { vw, vh };
   };
 
-  const savedSize = readEditorPreference("loraSidecarSizeV1", null);
+  const DEFAULT_STUDIO_WIDTH = 940;
+  const DEFAULT_STUDIO_HEIGHT = 680;
+  const MAX_STUDIO_WIDTH = 1440;
+  const MAX_STUDIO_HEIGHT = 1040;
+
+  const savedSize = readEditorPreference("loraSidecarSizeV2", null);
   const panelSize = {
-    width: Number.isFinite(savedSize?.width) ? Math.max(320, Math.min(1200, savedSize.width)) : 540,
-    height: Number.isFinite(savedSize?.height) ? Math.max(260, Math.min(1000, savedSize.height)) : 680,
+    width: Number.isFinite(savedSize?.width) ? Math.max(320, Math.min(MAX_STUDIO_WIDTH, savedSize.width)) : DEFAULT_STUDIO_WIDTH,
+    height: Number.isFinite(savedSize?.height) ? Math.max(300, Math.min(MAX_STUDIO_HEIGHT, savedSize.height)) : DEFAULT_STUDIO_HEIGHT,
   };
-  const persistSize = () => writeEditorPreference("loraSidecarSizeV1", { ...panelSize });
+  const persistSize = () => writeEditorPreference("loraSidecarSizeV2", { ...panelSize });
 
   let floatingPosition = null;
   const persistPosition = () => writeEditorPreference("loraSidecarPositionV1", floatingPosition ? { ...floatingPosition } : null);
@@ -312,8 +317,8 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
   function resetWindow() {
     finishGesture();
     const { vw, vh } = getViewportBounds();
-    panelSize.width = Math.min(540, Math.max(320, vw - SIDECAR_MARGIN * 2));
-    panelSize.height = Math.min(680, Math.max(260, vh - SIDECAR_MARGIN * 2));
+    panelSize.width = Math.min(DEFAULT_STUDIO_WIDTH, Math.max(320, vw - SIDECAR_MARGIN * 2));
+    panelSize.height = Math.min(DEFAULT_STUDIO_HEIGHT, Math.max(300, vh - SIDECAR_MARGIN * 2));
     floatingPosition = null;
     persistSize();
     persistPosition();
@@ -341,25 +346,25 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
 
       if (edge.includes("e")) {
         const rawW = startWidth + dx;
-        const maxAllowedW = Math.min(1200, maxW, vw - startLeft - SIDECAR_MARGIN);
+        const maxAllowedW = Math.min(MAX_STUDIO_WIDTH, maxW, vw - startLeft - SIDECAR_MARGIN);
         newWidth = Math.max(320, Math.min(maxAllowedW, rawW));
       } else if (edge.includes("w")) {
         const startRight = startLeft + startWidth;
         const rawW = startWidth - dx;
-        const maxAllowedW = Math.min(1200, maxW, startRight - SIDECAR_MARGIN);
+        const maxAllowedW = Math.min(MAX_STUDIO_WIDTH, maxW, startRight - SIDECAR_MARGIN);
         newWidth = Math.max(320, Math.min(maxAllowedW, rawW));
         newLeft = startRight - newWidth;
       }
 
       if (edge.includes("s")) {
         const rawH = startHeight + dy;
-        const maxAllowedH = Math.min(1000, maxH, vh - startTop - SIDECAR_MARGIN);
-        newHeight = Math.max(260, Math.min(maxAllowedH, rawH));
+        const maxAllowedH = Math.min(MAX_STUDIO_HEIGHT, maxH, vh - startTop - SIDECAR_MARGIN);
+        newHeight = Math.max(300, Math.min(maxAllowedH, rawH));
       } else if (edge.includes("n")) {
         const startBottom = startTop + startHeight;
         const rawH = startHeight - dy;
-        const maxAllowedH = Math.min(1000, maxH, startBottom - SIDECAR_MARGIN);
-        newHeight = Math.max(260, Math.min(maxAllowedH, rawH));
+        const maxAllowedH = Math.min(MAX_STUDIO_HEIGHT, maxH, startBottom - SIDECAR_MARGIN);
+        newHeight = Math.max(300, Math.min(maxAllowedH, rawH));
         newTop = startBottom - newHeight;
       }
 
@@ -402,18 +407,18 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
     if (isResize) {
       if (!floatingPosition) floatingPosition = { left: rect.left, top: rect.top };
       if (edge.includes("w")) {
-        const nextW = Math.max(320, Math.min(1200, vw - SIDECAR_MARGIN * 2, panelSize.width - dx));
+        const nextW = Math.max(320, Math.min(MAX_STUDIO_WIDTH, vw - SIDECAR_MARGIN * 2, panelSize.width - dx));
         floatingPosition.left = Math.max(SIDECAR_MARGIN, Math.min(floatingPosition.left + (panelSize.width - nextW), vw - nextW - SIDECAR_MARGIN));
         panelSize.width = nextW;
       } else {
-        panelSize.width = Math.max(320, Math.min(1200, vw - rect.left - SIDECAR_MARGIN, panelSize.width + dx));
+        panelSize.width = Math.max(320, Math.min(MAX_STUDIO_WIDTH, vw - rect.left - SIDECAR_MARGIN, panelSize.width + dx));
       }
       if (edge.includes("n")) {
-        const nextH = Math.max(260, Math.min(1000, vh - SIDECAR_MARGIN * 2, panelSize.height - dy));
+        const nextH = Math.max(300, Math.min(MAX_STUDIO_HEIGHT, vh - SIDECAR_MARGIN * 2, panelSize.height - dy));
         floatingPosition.top = Math.max(SIDECAR_MARGIN, Math.min(floatingPosition.top + (panelSize.height - nextH), vh - nextH - SIDECAR_MARGIN));
         panelSize.height = nextH;
       } else {
-        panelSize.height = Math.max(260, Math.min(1000, vh - rect.top - SIDECAR_MARGIN, panelSize.height + dy));
+        panelSize.height = Math.max(300, Math.min(MAX_STUDIO_HEIGHT, vh - rect.top - SIDECAR_MARGIN, panelSize.height + dy));
       }
       persistSize();
       persistPosition();
@@ -612,7 +617,7 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
     stopPlacement?.();
     stopPlacement = isInline ? null : observePanelAnchor(root, placeSidecar);
 
-    setStatus(readOnly ? "Browse & audition freely · choose an editable field and Use cursor to insert." : "Browse, audition & stack LoRAs. Use cursor to retarget.");
+    setStatus(readOnly ? "Browse & inspect freely · choose an editable field and Use cursor to activate LoRAs." : "Click to inspect · + Add to activate · Sparkles to audition · Space to multi-select.");
 
     picker = createLoraPicker({
       host: body,
@@ -645,7 +650,7 @@ export function installLoraSidecar({ root, node = null, editor, beforeOpen = () 
 
   const closeForOtherTool = event => {
     const action = event.target.closest?.("[data-act]")?.dataset.act;
-    if (sidecar.classList.contains("open") && ["picker", "edit", "settings", "stash", "recipesShortcut", "variations", "ioRailToggle", "zenToggle", "styles", "importImage"].includes(action)) {
+    if (sidecar.classList.contains("open") && ["picker", "edit", "settings", "stash", "recipesShortcut", "variations", "ioRailToggle", "zenToggle", "styles", "mossLayout", "importImage"].includes(action)) {
       close();
     }
   };

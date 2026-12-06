@@ -18,13 +18,14 @@ function buildNormalizedTheme(saved) {
   Object.assign(theme, normalizeToolbarPreferences({ ...theme, toolbarScale: clean.toolbarScale }));
   const legacyToolbarKeys = TOOLBAR_BUTTONS
     .map(([, key]) => key)
-    .filter((key) => !["showImportImageBtn", "showLorasBtn", "showRefineBtn", "showIoBtn", "showZenBtn"].includes(key));
+    .filter((key) => !["showImportImageBtn", "showLorasBtn", "showGenerationsBtn", "showRefineBtn", "showIoBtn", "showZenBtn"].includes(key));
   const legacyAllOff = legacyToolbarKeys.every((key) => clean[key] === false);
   if (!Object.hasOwn(clean, "showImportImageBtn") && (clean.layoutPreset === "minimal" || legacyAllOff)) theme.showImportImageBtn = false;
   theme.booruColors = theme.booruColorsCustomized === true
     ? { ...DEFAULT_BOORU_COLORS_DARK, ...(clean.booruColors && typeof clean.booruColors === "object" ? clean.booruColors : {}) }
     : { ...DEFAULT_BOORU_COLORS_DARK };
   if (!Object.hasOwn(clean, "showLorasBtn") && (clean.layoutPreset === "minimal" || legacyAllOff)) theme.showLorasBtn = false;
+  if (!Object.hasOwn(clean, "showGenerationsBtn") && (clean.layoutPreset === "minimal" || legacyAllOff)) theme.showGenerationsBtn = false;
   if (!Object.hasOwn(clean, "showRefineBtn") && (clean.layoutPreset === "minimal" || legacyAllOff)) theme.showRefineBtn = false;
   if (!Object.hasOwn(clean, "showZenBtn") && (clean.layoutPreset === "minimal" || legacyAllOff)) theme.showZenBtn = false;
   if (!Object.hasOwn(clean, "showIoBtn") && legacyAllOff) theme.showIoBtn = false;
@@ -35,8 +36,11 @@ function buildNormalizedTheme(saved) {
   theme.booruAutocompleteMinChars = Math.max(1, Math.min(12, Math.round(Number(theme.booruAutocompleteMinChars) || 2)));
   theme.booruAutocompleteEnabled = theme.booruAutocompleteMode !== "off" && booruWanted;
   if (!theme.booruAutocompleteEnabled) theme.booruAutocompleteMode = "off";
+  if (!["click", "modifier", "manual", "disabled"].includes(theme.relatedTagsMode)) theme.relatedTagsMode = "click";
+  theme.relatedTagsAfterAutocomplete = theme.relatedTagsAfterAutocomplete === true;
   // Style Selector Studio and Style Autocomplete are opt-in (strictly off by default).
   theme.styleSelectorEnabled = theme.styleSelectorEnabled === true;
+  theme.mossLayoutEnabled = theme.mossLayoutEnabled === true;
   const styleWanted = theme.styleAutocompleteEnabled === true;
   if (!["auto", "onDemand", "off"].includes(theme.styleAutocompleteMode)) theme.styleAutocompleteMode = styleWanted ? "auto" : "off";
   theme.styleAutocompleteEnabled = theme.styleAutocompleteMode !== "off" && styleWanted;
@@ -44,7 +48,9 @@ function buildNormalizedTheme(saved) {
   if (!["auto", "both", "krea2", "moss"].includes(theme.styleModelFilter)) theme.styleModelFilter = "auto";
   if (!["caption", "tags", "layout"].includes(theme.styleMossDialect)) theme.styleMossDialect = "caption";
   theme.chunkBoundaryIndicator = theme.chunkBoundaryIndicator === true;
+  if (!["auto", "sdxl", "flux", "krea2", "qwen", "moss", "anima"].includes(theme.tokenBudgetProfile)) theme.tokenBudgetProfile = "auto";
   theme.emptyQuickStartEnabled = theme.emptyQuickStartEnabled !== false;
+  theme.libraryStudioAutocomplete = theme.libraryStudioAutocomplete === true;
   theme.autocompleteRecentLimit = Math.max(5, Math.min(10, Math.round(Number(theme.autocompleteRecentLimit) || 5)));
   Object.assign(theme, normalizeFieldEditorPreferences(clean));
   return theme;
@@ -104,6 +110,7 @@ function defaultTheme() {
     cornerRadius: 10,
 
     showLorasBtn: true, loraColor: "", loraColors: {},
+    showGenerationsBtn: true,
     showGalleryBtn: true,
     showEditBtn: true,
     showImportImageBtn: true,
@@ -133,18 +140,23 @@ function defaultTheme() {
 
     autocompleteRecentLimit: 5,
     autocompletePreviews: true,
+    libraryStudioAutocomplete: false,
     booruAutocompleteEnabled: false,
     booruAutocompleteMode: "off",
     booruAutocompleteMinChars: 2,
     booruSourceDatabase: true,
     booruSourceCustomWords: true,
     booruPromptColors: true,
+    relatedTagsMode: "click",
+    relatedTagsAfterAutocomplete: false,
     styleSelectorEnabled: false,
+    mossLayoutEnabled: false,
     styleAutocompleteEnabled: false,
     styleAutocompleteMode: "off",
     styleModelFilter: "auto",
     styleMossDialect: "caption",
     chunkBoundaryIndicator: false,
+    tokenBudgetProfile: "auto",
     emptyQuickStartEnabled: true,
     animaArtistFormatting: false,
     showPositiveAntonymsBtn: false,

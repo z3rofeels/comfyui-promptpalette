@@ -31,6 +31,7 @@ import { createStyleExplorer } from "./style_explorer.js";
 import { createSidebarQuickPreview } from "./sidebar_preview.js";
 import { styleInsertionAtSelection } from "./style_library_model.js";
 import { SidebarPresentation, captureSidebarFocus, restoreSidebarFocus } from "./sidebar_presentation.js";
+import { mergeLoraIntoPrompt } from "../engine/lora_tags.js";
 
 const TAB_ID = "prompt-palette-library";
 const session = { tab: "library", search: "", folder: "", filter: "all", code: "{+a|b|c}", entry: null, entryOpen: false, syntaxWorkshop: false, guideIndex: null, guideSearch: "", targetNode: null, targetWidget: null, manualTarget: false };
@@ -219,6 +220,7 @@ export function createPromptPaletteSidebar(container) {
     if (session.tab === "generations") sidebarGenerationsTab?.refreshAppearance();
     if (session.tab === "tools") refreshToolCards();
     if (session.tab === "styles") styleExplorer.activate();
+    notifySidebarState();
   }
   let sidebarSequence = ++createPromptPaletteSidebar.sequence;
   for (const [key, label] of [["library", "Library"], ["generations", "Generations"], ["loras", "LoRAs"], ["styles", "Explore"], ["syntax", "Syntax"], ["tools", "Tools"]]) {
@@ -544,6 +546,69 @@ export function createPromptPaletteSidebar(container) {
       : historyTargetEditor(currentNode, channel === "positive" ? target()?.handlers.sidebarEditor?.() : null, channel);
     return reviewHistoryRestore(editor, text, applyHistoryText, channel);
   };
+  const applyLorasToTarget = (inputLoras) => {
+    const itemsList = (Array.isArray(inputLoras) ? inputLoras : [inputLoras]).filter(item => item && (item.filename || item.name));
+    if (!itemsList.length) return { added: 0, updated: 0, exists: 0, inRule: 0 };
+    const t = target();
+    if (!t) throw new Error("Choose a target prompt node or field in 'Insert into' first.");
+
+    const isPaletteTarget = typeof t.handlers.sidebarLoraTarget === "function";
+    let baseEditor = null;
+    let currentSource = "";
+    let snap = null;
+
+    if (isPaletteTarget) {
+      const live = t.handlers.sidebarLoraTarget();
+      const ed = live?.editor;
+      if (!ed?.isConnected) throw new Error("Choose a prompt node or text field above.");
+      if (ed.readOnly || ed.disabled || ed.getAttribute("aria-readonly") === "true" || ed.contentEditable === "false") {
+        throw new Error("Choose an editable prompt field in the node first.");
+      }
+      baseEditor = ed;
+      currentSource = ed.value;
+    } else {
+      snap = selection();
+      currentSource = snap.source;
+    }
+
+    let nextSource = currentSource;
+    const summary = { added: 0, updated: 0, exists: 0, inRule: 0, lastTag: "" };
+    for (const lora of itemsList) {
+      const merged = mergeLoraIntoPrompt(nextSource, lora, { dock: isPaletteTarget });
+      summary.lastTag = merged.tagText;
+      if (merged.action === "added") {
+        summary.added++;
+        nextSource = merged.next;
+      } else if (merged.action === "updated") {
+        summary.updated++;
+        nextSource = merged.next;
+      } else if (merged.action === "exists") {
+        summary.exists++;
+      } else if (merged.action === "in-rule") {
+        summary.inRule++;
+      }
+    }
+
+    if (nextSource !== currentSource) {
+      if (isPaletteTarget) {
+        t.handlers.sidebarInsert(
+          { editor: baseEditor, source: currentSource, start: 0, end: currentSource.length },
+          nextSource,
+          [nextSource.length, nextSource.length],
+          { focus: false }
+        );
+        loraSidebar.refresh();
+      } else {
+        t.handlers.sidebarInsert(
+          { ...snap, start: 0, end: currentSource.length },
+          nextSource,
+          [nextSource.length, nextSource.length],
+          { focus: false }
+        );
+      }
+    }
+    return summary;
+  };
   sidebarGenerations = createSidebarGenerations(browse, {
     mode: "split",
     presentation,
@@ -551,6 +616,8 @@ export function createPromptPaletteSidebar(container) {
     uiScale: () => appearance.theme.uiFontScale,
     getNode: () => currentNode,
     insertPrompt: text => insert(text),
+    addLora: lora => applyLorasToTarget(lora),
+    addLoras: loras => applyLorasToTarget(loras),
     restore: restoreHistoryPrompt,
     onOpenTab: () => {
       saveSidebarDisplay({ chrome: { generationsTab: true } });
@@ -569,6 +636,8 @@ export function createPromptPaletteSidebar(container) {
     uiScale: () => appearance.theme.uiFontScale,
     getNode: () => currentNode,
     insertPrompt: text => insert(text),
+    addLora: lora => applyLorasToTarget(lora),
+    addLoras: loras => applyLorasToTarget(loras),
     restore: restoreHistoryPrompt,
     announce,
   });
@@ -793,41 +862,171 @@ export function createPromptPaletteSidebar(container) {
   };
   cleanups.push(onPromptPaletteAppearanceChanged(themeApply), API.onLibraryChanged(refreshLibrary), onLibraryPinsChanged(renderLibrary), onPromptPaletteCommandTargetsChanged(refreshTargets));
   applySidebarChrome(); themeApply(); refreshTargets(); activate(session.tab); refreshLibrary();
-  return { refreshTargets, activateTab: activate, cleanup() {
-    if (disposed) return;
-    session.entry = entryEditor.snapshot(); session.entryOpen = !entryHost.hidden;
-    disposed = true; libraryVersion++; previewVersion++; previewAbort?.abort();
-    cleanups.forEach(fn => fn()); entryEditor.cleanup(); virtual.cleanup(); presentation.cleanup(); root.remove();
-  } };
+  return {
+    refreshTargets,
+    activateTab: activate,
+    applySidebarChrome,
+    isVisible() {
+      if (disposed || !root.isConnected || root.hidden) return false;
+      const rect = root.getBoundingClientRect?.();
+      return !rect || rect.width > 0 || rect.height > 0;
+    },
+    cleanup() {
+      if (disposed) return;
+      session.entry = entryEditor.snapshot(); session.entryOpen = !entryHost.hidden;
+      disposed = true; libraryVersion++; previewVersion++; previewAbort?.abort();
+      cleanups.forEach(fn => fn()); entryEditor.cleanup(); virtual.cleanup(); presentation.cleanup(); root.remove();
+      queueMicrotask(notifySidebarState);
+    },
+  };
 }
 createPromptPaletteSidebar.sequence = 0;
 
 let mounted = null, registered = false;
 
+function findSidebarTabButton() {
+  if (typeof document === "undefined") return null;
+  const direct = document.querySelector(
+    `.${TAB_ID}-tab-button, [data-tab-id="${TAB_ID}"], .side-bar-button[aria-label*="Prompt Palette"], button[aria-label*="Prompt Palette"]:not(.wg-root button)`
+  );
+  if (direct) return direct;
+  const icon = document.querySelector(".side-bar-button .pi-palette, nav .pi-palette, aside .pi-palette");
+  return icon?.closest?.("button") || null;
+}
+
+function isSidebarOpen() {
+  const manager = app?.extensionManager;
+  if (manager?.sidebarTab && "activeSidebarTabId" in manager.sidebarTab) {
+    return manager.sidebarTab.activeSidebarTabId === TAB_ID;
+  }
+  if (manager && "activeSidebarTabId" in manager) {
+    return manager.activeSidebarTabId === TAB_ID;
+  }
+  if (mounted?.isVisible) return mounted.isVisible();
+  const btn = findSidebarTabButton();
+  if (btn) {
+    return btn.getAttribute("aria-selected") === "true" ||
+      btn.getAttribute("aria-pressed") === "true" ||
+      btn.classList.contains("side-bar-button-selected") ||
+      btn.classList.contains("p-highlight");
+  }
+  return Boolean(mounted);
+}
+
+function openSidebarTab() {
+  if (isSidebarOpen()) return true;
+  const manager = app?.extensionManager;
+  try {
+    if (typeof manager?.activateSidebarTab === "function") {
+      manager.activateSidebarTab(TAB_ID);
+      if (isSidebarOpen()) return true;
+    }
+    if (typeof manager?.sidebarTab?.toggleSidebarTab === "function") {
+      manager.sidebarTab.toggleSidebarTab(TAB_ID);
+      return true;
+    }
+    if (manager?.sidebarTab && "activeSidebarTabId" in manager.sidebarTab) {
+      manager.sidebarTab.activeSidebarTabId = TAB_ID;
+      return true;
+    }
+    if (typeof manager?.toggleSidebarTab === "function") {
+      manager.toggleSidebarTab(TAB_ID);
+      return true;
+    }
+    const btn = findSidebarTabButton();
+    if (btn) {
+      btn.click();
+      return true;
+    }
+    if (typeof manager?.command?.execute === "function") {
+      manager.command.execute(`Workspace.ToggleSidebarTab.${TAB_ID}`);
+      return true;
+    }
+  } catch { /* host sidebar API varies across ComfyUI builds */ }
+  return false;
+}
+
+function closeSidebarTab() {
+  if (!isSidebarOpen()) return true;
+  const manager = app?.extensionManager;
+  try {
+    if (typeof manager?.closeSidebarTab === "function") {
+      manager.closeSidebarTab();
+      return true;
+    }
+    if (typeof manager?.sidebarTab?.toggleSidebarTab === "function") {
+      manager.sidebarTab.toggleSidebarTab(TAB_ID);
+      return true;
+    }
+    if (manager?.sidebarTab && "activeSidebarTabId" in manager.sidebarTab) {
+      manager.sidebarTab.activeSidebarTabId = null;
+      return true;
+    }
+    if (typeof manager?.toggleSidebarTab === "function") {
+      manager.toggleSidebarTab(TAB_ID);
+      return true;
+    }
+    const btn = findSidebarTabButton();
+    if (btn) {
+      btn.click();
+      return true;
+    }
+    if (typeof manager?.command?.execute === "function") {
+      manager.command.execute(`Workspace.ToggleSidebarTab.${TAB_ID}`);
+      return true;
+    }
+    if (typeof manager?.activateSidebarTab === "function") {
+      manager.activateSidebarTab(null);
+      return true;
+    }
+  } catch { /* host sidebar API varies across ComfyUI builds */ }
+  return false;
+}
+
+function notifySidebarState() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("pp-main-sidebar-state", {
+    detail: { open: isSidebarOpen(), tab: session.tab },
+  }));
+}
+
+export function isPromptPaletteSidebarTabOpen(tabKey = "generations") {
+  const validTabs = ["library", "generations", "loras", "styles", "syntax", "tools"];
+  const targetTab = validTabs.includes(tabKey) ? tabKey : "library";
+  return isSidebarOpen() && session.tab === targetTab;
+}
+
 export function openPromptPaletteSidebarTab(tabKey = "library") {
   const validTabs = ["library", "generations", "loras", "styles", "syntax", "tools"];
   const nextTab = validTabs.includes(tabKey) ? tabKey : "library";
   const display = loadSidebarDisplay();
+  let chromeChanged = false;
   if (nextTab === "generations" && !display.chrome.generationsTab) {
     saveSidebarDisplay({ chrome: { generationsTab: true } });
+    chromeChanged = true;
   } else if (["loras", "styles", "syntax", "tools"].includes(nextTab) && !display.chrome[nextTab]) {
     saveSidebarDisplay({ chrome: { [nextTab]: true } });
+    chromeChanged = true;
   }
   session.tab = nextTab;
-  try {
-    const manager = app.extensionManager;
-    if (typeof manager?.activateSidebarTab === "function") {
-      manager.activateSidebarTab(TAB_ID);
-    } else {
-      const btn = document.querySelector(
-        `[data-tab-id="${TAB_ID}"], button[aria-label*="Prompt Palette"]:not(.wg-root button)`
-      );
-      if (btn && btn.getAttribute("aria-selected") !== "true" && !btn.classList.contains("p-highlight")) {
-        btn.click();
-      }
-    }
-  } catch { /* host sidebar API varies across ComfyUI builds */ }
+  openSidebarTab();
+  if (chromeChanged) mounted?.applySidebarChrome?.();
   mounted?.activateTab?.(nextTab);
+  notifySidebarState();
+  queueMicrotask(notifySidebarState);
+  return true;
+}
+
+export function togglePromptPaletteSidebarTab(tabKey = "generations") {
+  const validTabs = ["library", "generations", "loras", "styles", "syntax", "tools"];
+  const nextTab = validTabs.includes(tabKey) ? tabKey : "library";
+  if (isPromptPaletteSidebarTabOpen(nextTab)) {
+    closeSidebarTab();
+    notifySidebarState();
+    queueMicrotask(notifySidebarState);
+    return false;
+  }
+  openPromptPaletteSidebarTab(nextTab);
   return true;
 }
 function registerSidebar(enabled) {

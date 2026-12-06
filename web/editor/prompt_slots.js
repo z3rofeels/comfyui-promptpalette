@@ -1,4 +1,5 @@
 import { WORKSPACE_KEY } from "./recipe_workspace_model.js";
+import { PARAMS_PROP_KEY, normalizeRecipeParams } from "./recipe_params.js";
 
 export const PROMPT_SLOT_KEYS = ["A", "B", "C", "D"];
 const SLOTS_PROP_KEY = "prompt_palette_slots_v1";
@@ -15,16 +16,18 @@ function cloneSlotWorkspace(ws) {
 }
 
 function emptySlotRecord() {
-  return { name: "", text: "", negative: "", workspace: null };
+  return { name: "", text: "", negative: "", workspace: null, params: null };
 }
 
 function normalizeSlotRecord(raw) {
   if (!raw || typeof raw !== "object") return emptySlotRecord();
+  const params = Array.isArray(raw.params) ? normalizeRecipeParams(raw.params) : null;
   return {
     name: slotName(raw.name),
     text: typeof raw.text === "string" ? raw.text : "",
     negative: typeof raw.negative === "string" ? raw.negative : "",
     workspace: cloneSlotWorkspace(raw.workspace),
+    params: params && params.length ? params : null,
   };
 }
 
@@ -269,11 +272,15 @@ export function installPromptSlots({
               : (!curSlot?.workspace && lastSyncedWsExists === false && lastSyncedRawWs === undefined)
           )
       );
+    const curParams = normalizeRecipeParams(node?.properties?.[PARAMS_PROP_KEY]);
+    const paramsSnapshot = curParams.length ? curParams : null;
+    const paramsEqual = JSON.stringify(curSlot?.params || null) === JSON.stringify(paramsSnapshot);
     if (
       curSlot
       && curSlot.text === nextText
       && curSlot.negative === nextNegative
       && wsUnchanged
+      && paramsEqual
     ) {
       return;
     }
@@ -290,8 +297,9 @@ export function installPromptSlots({
       text: nextText,
       negative: nextNegative,
       workspace: workspaceSnapshot,
+      params: paramsSnapshot,
     };
-    persistToNode(activeKey, { wsUnchanged });
+    persistToNode(activeKey, { wsUnchanged: wsUnchanged && paramsEqual });
     refreshUI();
     refreshDetails();
   };
@@ -306,6 +314,11 @@ export function installPromptSlots({
       lastSyncedRawWs = UNSET_WS;
       textarea.value = slot.text;
       setNegative(slot.negative);
+      if (node) {
+        node.properties ||= {};
+        node.properties[PARAMS_PROP_KEY] = slot.params?.length ? normalizeRecipeParams(slot.params) : null;
+      }
+      node?._ppRecipeParams?.syncFromNode?.();
       if (typeof setWorkspace === "function") {
         setWorkspace(cloneSlotWorkspace(slot.workspace));
       }

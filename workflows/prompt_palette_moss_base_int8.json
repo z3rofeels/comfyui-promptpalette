@@ -1,17 +1,17 @@
 {
-  "last_node_id": 15,
+  "last_node_id": 18,
   "last_link_id": 12,
   "nodes": [
     {
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
         390,
-        110
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        238
       ],
       "size": [
         390,
-        130
+        128
       ],
       "flags": {},
       "order": 1,
@@ -77,12 +77,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        416
       ],
       "size": [
         390,
-        90
+        88
       ],
       "flags": {},
       "order": 2,
@@ -111,12 +111,12 @@
       "id": 4,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        60
+        518,
+        80
       ],
       "size": [
-        540,
-        640
+        880,
+        710
       ],
       "flags": {},
       "order": 3,
@@ -460,7 +460,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Pine Ridge"
       },
       "widgets_values": [
         "An adult grey Russian Blue cat with green eyes sits on a wooden desk.\nThe desk is in a quiet design studio with shelves in the background.\n{The cat is centered in a medium shot.|A close-up frames the cat’s head and shoulders.}\n{Soft daylight enters from the left.|Warm studio light falls across the grey fur.}\nEditorial photography with realistic fur, natural textures, and a muted charcoal and sage palette.\nA small card at the bottom right reads \"PROMPT PALETTE\" on the first line and \"CREATE LOCALLY\" on the second line, in clean uppercase sans-serif letters.",
@@ -477,19 +478,19 @@
         "lora_mode": "auto",
         "negative_text": "worst quality, bad anatomy, watermark, jpeg artifact"
       },
-      "color": "#332617",
-      "bgcolor": "#191613"
+      "color": "#70b778",
+      "bgcolor": "#102018"
     },
     {
       "id": 6,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1110,
-        295
+        1498,
+        290
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 4,
@@ -534,7 +535,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -549,12 +550,12 @@
       "id": 7,
       "type": "KSampler",
       "pos": [
-        1550,
-        170
+        518,
+        944
       ],
       "size": [
-        340,
-        320
+        380,
+        340
       ],
       "flags": {},
       "order": 5,
@@ -618,12 +619,12 @@
       "id": 8,
       "type": "VAEDecode",
       "pos": [
-        1980,
-        80
+        998,
+        944
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 6,
@@ -661,12 +662,12 @@
       "id": 9,
       "type": "SaveImage",
       "pos": [
-        1980,
-        240
+        1378,
+        944
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 7,
@@ -699,12 +700,12 @@
       "id": 11,
       "type": "SkipLayerGuidanceDiTSimple",
       "pos": [
-        1110,
-        60
+        1498,
+        80
       ],
       "size": [
-        350,
-        165
+        380,
+        162
       ],
       "flags": {},
       "order": 8,
@@ -744,43 +745,55 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1162,
+        112
       ],
       "flags": {},
       "order": 9,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#382316",
-      "bgcolor": "#1c1613",
+      "color": "#181818",
+      "bgcolor": "#0c0c0c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "MOSS-IMAGE BASE INT8 · Separated Loaders & Skip-Layer Guidance",
           "note": "ComfyUI 0.42.1+ · 1024 × 1024 · 25 steps · CFG 2.5 · er_sde / simple · SLG Layer 22 — Single-node Positive + Negative encoding.",
-          "color_preset": "tangerine",
+          "color_preset": "custom",
           "style_variant": "banner",
-          "text_size": "lg"
+          "text_size": "lg",
+          "custom_color": "#4a7c59",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "MOSS-IMAGE BASE INT8 · Separated Loaders & Skip-Layer Guidance",
         "ComfyUI 0.42.1+ · 1024 × 1024 · 25 steps · CFG 2.5 · er_sde / simple · SLG Layer 22 — Single-node Positive + Negative encoding.",
-        "tangerine",
+        "custom",
         "banner",
-        "lg"
+        "lg",
+        "#4a7c59",
+        "horizontal",
+        "sliders",
+        "left"
       ],
       "widgets_values_named": {
         "title": "MOSS-IMAGE BASE INT8 · Separated Loaders & Skip-Layer Guidance",
         "note": "ComfyUI 0.42.1+ · 1024 × 1024 · 25 steps · CFG 2.5 · er_sde / simple · SLG Layer 22 — Single-node Positive + Negative encoding.",
-        "color_preset": "tangerine",
+        "color_preset": "custom",
         "style_variant": "banner",
-        "text_size": "lg"
+        "text_size": "lg",
+        "custom_color": "#4a7c59",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
       }
     },
     {
@@ -788,44 +801,56 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        566
       ],
       "size": [
-        420,
-        420
+        446,
+        390
       ],
       "flags": {},
       "order": 10,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#183038",
-      "bgcolor": "#131a1f",
+      "color": "#181c18",
+      "bgcolor": "#0c0e0c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "START HERE · MOSS Base Component Files",
-          "note": "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SkipLayerGuidance** on layer `22` (`0` to `0.5`), native shift `5`.",
-          "color_preset": "cyan",
+          "note": "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SLG Layer 22** (`0..0.5`).",
+          "color_preset": "custom",
           "style_variant": "card",
-          "text_size": "md"
+          "text_size": "md",
+          "custom_color": "#5c8d58",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "START HERE · MOSS Base Component Files",
-        "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SkipLayerGuidance** on layer `22` (`0` to `0.5`), native shift `5`.",
-        "cyan",
+        "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SLG Layer 22** (`0..0.5`).",
+        "custom",
         "card",
-        "md"
+        "md",
+        "#5c8d58",
+        "horizontal",
+        "layers",
+        "left"
       ],
       "widgets_values_named": {
         "title": "START HERE · MOSS Base Component Files",
-        "note": "1. **Requires ComfyUI 0.42.1+**.\n2. `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n3. `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (CLIP type `moss_image`)\n4. `models/vae/flux2-vae_small.safetensors`\n\n- Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SkipLayerGuidance** on layer `22` (`0` to `0.5`), native shift `5`.",
-        "color_preset": "cyan",
+        "note": "- [ ] **Requires ComfyUI 0.42.1+**\n- [ ] `models/diffusion_models/moss_image_base_int8_convrot.safetensors`\n- [ ] `models/text_encoders/qwen3.5_9b_int8_convrot.safetensors` (`moss_image`)\n- [ ] `models/vae/flux2-vae_small.safetensors`\n---\n> Base recipe: `25 steps`, `CFG 2.5`, `er_sde` / `simple`, **SLG Layer 22** (`0..0.5`).",
+        "color_preset": "custom",
         "style_variant": "card",
-        "text_size": "md"
+        "text_size": "md",
+        "custom_color": "#5c8d58",
+        "orientation": "horizontal",
+        "icon": "layers",
+        "text_align": "left"
       }
     },
     {
@@ -833,56 +858,68 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        544
+        0,
+        980
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 11,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#382316",
-      "bgcolor": "#1c1613",
+      "color": "transparent",
+      "bgcolor": "transparent",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "SINGLE-NODE NEGATIVE · Built Right In",
           "note": "- Notice only **one** Prompt Palette node feeds both `Conditioning` and `Negative conditioning`!\n- Click the active draft badge (**A**) or open **Fields Workspace** to inspect or edit its built-in negative prompt.",
-          "color_preset": "tangerine",
+          "color_preset": "custom",
           "style_variant": "sticky",
-          "text_size": "sm"
+          "text_size": "sm",
+          "custom_color": "#8fbc7b",
+          "orientation": "horizontal",
+          "icon": "pin",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "SINGLE-NODE NEGATIVE · Built Right In",
         "- Notice only **one** Prompt Palette node feeds both `Conditioning` and `Negative conditioning`!\n- Click the active draft badge (**A**) or open **Fields Workspace** to inspect or edit its built-in negative prompt.",
-        "tangerine",
+        "custom",
         "sticky",
-        "sm"
+        "sm",
+        "#8fbc7b",
+        "horizontal",
+        "pin",
+        "left"
       ],
       "widgets_values_named": {
         "title": "SINGLE-NODE NEGATIVE · Built Right In",
         "note": "- Notice only **one** Prompt Palette node feeds both `Conditioning` and `Negative conditioning`!\n- Click the active draft badge (**A**) or open **Fields Workspace** to inspect or edit its built-in negative prompt.",
-        "color_preset": "tangerine",
+        "color_preset": "custom",
         "style_variant": "sticky",
-        "text_size": "sm"
+        "text_size": "sm",
+        "custom_color": "#8fbc7b",
+        "orientation": "horizontal",
+        "icon": "pin",
+        "text_align": "left"
       }
     },
     {
       "id": 15,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 12,
@@ -896,28 +933,208 @@
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
-          "title": "Prompt Palette: MOSS Base INT8",
+          "version": 2,
+          "title": "Prompt Palette · MOSS-IMAGE BASE INT8",
           "note": "",
-          "color_preset": "tangerine",
+          "color_preset": "custom",
           "style_variant": "text",
-          "text_size": "xl"
+          "text_size": "xl",
+          "custom_color": "#7fb069",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
         }
       },
       "widgets_values": [
-        "Prompt Palette: MOSS Base INT8",
+        "Prompt Palette · MOSS-IMAGE BASE INT8",
         "",
-        "tangerine",
+        "custom",
         "text",
-        "xl"
+        "xl",
+        "#7fb069",
+        "horizontal",
+        "sliders",
+        "left"
       ],
       "widgets_values_named": {
-        "title": "Prompt Palette: MOSS Base INT8",
+        "title": "Prompt Palette · MOSS-IMAGE BASE INT8",
         "note": "",
-        "color_preset": "tangerine",
+        "color_preset": "custom",
         "style_variant": "text",
-        "text_size": "xl"
+        "text_size": "xl",
+        "custom_color": "#7fb069",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
       }
+    },
+    {
+      "id": 16,
+      "type": "LabelPal",
+      "pos": [
+        -88,
+        0
+      ],
+      "size": [
+        64,
+        1364
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "MOSS · BASE INT8 · SLG LAYER 22",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "tape",
+          "text_size": "md",
+          "custom_color": "#5c8d58",
+          "orientation": "vertical",
+          "icon": "sliders",
+          "text_align": "center"
+        }
+      },
+      "widgets_values": [
+        "MOSS · BASE INT8 · SLG LAYER 22",
+        "",
+        "custom",
+        "tape",
+        "md",
+        "#5c8d58",
+        "vertical",
+        "sliders",
+        "center"
+      ],
+      "widgets_values_named": {
+        "title": "MOSS · BASE INT8 · SLG LAYER 22",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "tape",
+        "text_size": "md",
+        "custom_color": "#5c8d58",
+        "orientation": "vertical",
+        "icon": "sliders",
+        "text_align": "center"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 17,
+      "type": "LabelPal",
+      "pos": [
+        1186,
+        -142
+      ],
+      "size": [
+        350,
+        56
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "BASE · 25 Steps · CFG 2.5 · ER_SDE",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "pill",
+          "text_size": "sm",
+          "custom_color": "#4a7c59",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "BASE · 25 Steps · CFG 2.5 · ER_SDE",
+        "",
+        "custom",
+        "pill",
+        "sm",
+        "#4a7c59",
+        "horizontal",
+        "sliders",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "BASE · 25 Steps · CFG 2.5 · ER_SDE",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "pill",
+        "text_size": "sm",
+        "custom_color": "#4a7c59",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 18,
+      "type": "LabelPal",
+      "pos": [
+        1556,
+        -144
+      ],
+      "size": [
+        350,
+        60
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "OUTPUT · MOSS Base Render",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "bookmark",
+          "text_size": "sm",
+          "custom_color": "#7fb069",
+          "orientation": "horizontal",
+          "icon": "rocket",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "OUTPUT · MOSS Base Render",
+        "",
+        "custom",
+        "bookmark",
+        "sm",
+        "#7fb069",
+        "horizontal",
+        "rocket",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "OUTPUT · MOSS Base Render",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "bookmark",
+        "text_size": "sm",
+        "custom_color": "#7fb069",
+        "orientation": "horizontal",
+        "icon": "rocket",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
     }
   ],
   "links": [
@@ -1014,60 +1231,60 @@
     {
       "title": "1 · Load MOSS Base Components",
       "bounding": [
-        -24,
-        -18,
-        438,
-        574
+        0,
+        0,
+        446,
+        534
       ],
-      "color": "#263f52",
+      "color": "#243b27",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        456,
-        -18,
-        588,
-        744
+        490,
+        0,
+        936,
+        820
       ],
-      "color": "#5c4324",
+      "color": "#2b472e",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "3 · Skip-Layer Guidance & Canvas",
       "bounding": [
-        1086,
-        -18,
-        398,
-        484
+        1470,
+        0,
+        436,
+        820
       ],
-      "color": "#3e3359",
+      "color": "#223828",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "4 · 25-Step Base Sample",
       "bounding": [
-        1526,
-        92,
-        388,
-        424
+        490,
+        864,
+        436,
+        450
       ],
-      "color": "#24473d",
+      "color": "#2d4b31",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1956,
-        2,
-        448,
-        684
+        970,
+        864,
+        936,
+        500
       ],
-      "color": "#383d47",
+      "color": "#1e3223",
       "font_size": 22,
       "flags": {}
     }
@@ -1075,10 +1292,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.72,
+      "scale": 0.61,
       "offset": [
-        560,
-        220
+        144,
+        254
       ]
     },
     "prompt_palette": {

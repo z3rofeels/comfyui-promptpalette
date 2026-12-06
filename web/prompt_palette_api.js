@@ -234,6 +234,23 @@ const API = {
     if (!result || result.error) throw new Error(result?.error || "booru lookup failed");
     return result.categories && typeof result.categories === "object" ? result.categories : {};
   },
+  async booruRelated(tag, { existingTags = [], limit = 64, signal } = {}) {
+    const response = await api.fetchApi("/prompt_palette/booru_related", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tag: String(tag || ""),
+        existing_tags: Array.isArray(existingTags) ? existingTags : [],
+        limit: Number.isFinite(Number(limit)) ? Math.round(Number(limit)) : 64,
+      }),
+      ...(signal ? { signal } : {}),
+    });
+    return await readApiJson(response);
+  },
+  async booruTree({ signal } = {}) {
+    const response = await api.fetchApi("/prompt_palette/booru_tree", signal ? { signal } : undefined);
+    return await readApiJson(response);
+  },
   async customWords() {
     return String((await readApiJson(await api.fetchApi("/prompt_palette/custom_words"))).text || "");
   },
@@ -299,13 +316,14 @@ const API = {
       body: JSON.stringify({ name }),
     }));
   },
-  async resolve(text, seed, mode, { signal, positiveAntonyms = false, resolve = true, workspaceRuntime = "", varsIn = "" } = {}) {
+  async resolve(text, seed, mode, { signal, positiveAntonyms = false, resolve = true, workspaceRuntime = "", varsIn = "", modelProfile = "auto" } = {}) {
     let runtimePayload = null;
     if (resolve && workspaceRuntime) {
       const runtime = typeof workspaceRuntime === "string" ? JSON.parse(workspaceRuntime) : workspaceRuntime;
       if (runtime && runtime.positive === text) runtimePayload = runtime;
     }
     const body = { text, seed, mode, positive_antonyms: positiveAntonyms, resolve, vars_in: varsIn };
+    if (modelProfile && modelProfile !== "auto") body.model_profile = modelProfile;
     if (runtimePayload) body.workspace_runtime = runtimePayload;
     const data = await readApiJson(await api.fetchApi("/prompt_palette/resolve", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -330,10 +348,15 @@ const API = {
       ...(signal ? { signal } : {}),
     }));
   },
-  async inspect(text, seed, mode, { signal, resolve = true, targetProfile = "", fields = null } = {}) {
+  async inspect(text, seed, mode, { signal, resolve = true, targetProfile = "", fields = null, workspaceRuntime = "" } = {}) {
     const body = { text, seed, mode, resolve };
     if (targetProfile) body.target_profile = targetProfile;
     if (Array.isArray(fields) && fields.length) body.fields = fields;
+    if (workspaceRuntime) {
+      try {
+        body.workspace_runtime = typeof workspaceRuntime === "string" ? JSON.parse(workspaceRuntime) : workspaceRuntime;
+      } catch {}
+    }
     return await readApiJson(await api.fetchApi("/prompt_palette/inspect", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body), ...(signal ? { signal } : {}),

@@ -489,6 +489,39 @@ dialog.pp-prompt-tools[open] { display: flex; flex-direction: column; }
 .pp-lora-deck-item:hover {
   border-color: color-mix(in srgb, var(--pp-lora-color, var(--wg-accent)) 55%, var(--wg-border));
 }
+.pp-lora-deck-item .pp-deck-title-group {
+  flex: 1 1 auto; min-width: 0;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.pp-lora-deck-item .pp-deck-scope-pill {
+  flex: none;
+  display: inline-flex; align-items: center;
+  padding: 1px 5px; border-radius: 999px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.02em;
+  border: 1px solid var(--wg-border);
+  background: color-mix(in srgb, var(--wg-bg) 78%, transparent);
+  color: var(--wg-text-dim);
+}
+.pp-lora-deck-item .pp-deck-scope-pill.is-global {
+  color: var(--wg-success, #34d399);
+  border-color: color-mix(in srgb, var(--wg-success, #34d399) 42%, var(--wg-border));
+  background: color-mix(in srgb, var(--wg-success, #34d399) 12%, var(--wg-bg));
+}
+.pp-lora-deck-item .pp-deck-scope-pill.is-spatial {
+  color: var(--wg-accent, #818cf8);
+  border-color: color-mix(in srgb, var(--wg-accent, #818cf8) 46%, var(--wg-border));
+  background: color-mix(in srgb, var(--wg-accent, #818cf8) 14%, var(--wg-bg));
+}
+.pp-lora-deck-item .pp-deck-scope-pill.is-dup {
+  color: var(--wg-warning, #fbbf24);
+  border-color: color-mix(in srgb, var(--wg-warning, #fbbf24) 48%, var(--wg-border));
+  background: color-mix(in srgb, var(--wg-warning, #fbbf24) 12%, var(--wg-bg));
+}
+.pp-lora-deck-item .pp-deck-feather.is-strict {
+  border-color: color-mix(in srgb, var(--wg-warning, #fbbf24) 60%, var(--wg-border));
+  color: var(--wg-warning, #fbbf24);
+  background: color-mix(in srgb, var(--wg-warning, #fbbf24) 14%, var(--wg-surface));
+}
 .pp-lora-deck-item .pp-deck-name {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-weight: 650; color: var(--wg-text); cursor: pointer;
@@ -1180,6 +1213,7 @@ dialog.pp-prompt-tools[open] { display: flex; flex-direction: column; }
   .pp-lora-row-tools { gap: 3px; }
 }
 @container pp-lora (max-width: 380px) {
+  .pp-lora-picker .pp-lora-deck-item .pp-deck-title-group,
   .pp-lora-picker .pp-lora-deck-item .pp-deck-name { flex-basis: 100%; }
   .pp-lora-picker .pp-lora-deck-item .pp-deck-controls { margin-left: 0; }
 }

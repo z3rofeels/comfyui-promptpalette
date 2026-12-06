@@ -1,5 +1,12 @@
+import { loraTags, normalizeLoraLookupKey } from "../engine/lora_tags.js";
+import { diffPromptText } from "./history_comparison_model.js";
+
 // Read-only metadata extraction and workflow component projection for Recent Generations.
 // Reuses existing Prompt Palette generation records and ComfyUI history/image metadata.
+
+const BASIC_PARAM_KEYS = new Set([
+  "seed", "sampler_seed", "sampler", "scheduler", "cfg", "guidance", "steps", "resolution",
+]);
 
 const SAMPLER_CLASSES = new Set([
   "KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced",
@@ -110,6 +117,7 @@ export function parsePngTextChunks(buffer) {
   const latin1 = new TextDecoder("iso-8859-1");
   const out = {};
   let offset = 8;
+  let reachedIend = false;
   while (offset + 8 <= bytes.length) {
     const length = ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
     const type = latin1.decode(bytes.subarray(offset + 4, offset + 8));
@@ -147,7 +155,8 @@ export function parsePngTextChunks(buffer) {
           }
         }
       }
-    } else if (type === "IDAT" || type === "IEND") {
+    } else if (type === "IEND") {
+      reachedIend = true;
       break;
     }
     offset = dataEnd + 4;
@@ -159,6 +168,9 @@ export function parsePngTextChunks(buffer) {
     } else {
       parsed[key] = value;
     }
+  }
+  if (!reachedIend && bytes.length >= 524288) {
+    Object.defineProperty(parsed, "__truncated", { value: true, enumerable: false });
   }
   return parsed;
 }
@@ -288,25 +300,68 @@ function summarizeNodeInputs(inputs) {
   return parts.join(" · ");
 }
 
+function asObject(value) {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        return parsed && typeof parsed === "object" ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+  return value && typeof value === "object" ? value : null;
+}
+
+function gcd(a, b) {
+  let x = Math.abs(Math.round(a));
+  let y = Math.abs(Math.round(b));
+  while (y) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x || 1;
+}
+
+function formatAspectRatio(w, h) {
+  const wn = Number(w), hn = Number(h);
+  if (!Number.isFinite(wn) || !Number.isFinite(hn) || wn <= 0 || hn <= 0) return null;
+  const g = gcd(wn, hn);
+  const rw = Math.round(wn / g);
+  const rh = Math.round(hn / g);
+  if (rw <= 64 && rh <= 64) return `${rw}:${rh}`;
+  return `${(wn / hn).toFixed(2)}:1`;
+}
+
+function stripBraceSyntax(text) {
+  // Remove brace dynamic blocks when scanning for unconditional static <lora:...> tags.
+  return String(text ?? "").replace(/\{[^{}]*\}/g, "");
+}
+
 export function extractGenerationMetadata(record = {}, extra = {}) {
   const safeRecord = record && typeof record === "object" ? record : {};
   const historyEntry = normalizeHistoryEntry(extra.historyEntry || safeRecord.history, safeRecord.prompt_id);
   const embedded = extra.embedded && typeof extra.embedded === "object" ? extra.embedded : {};
+  const fileInfo = extra.fileInfo && typeof extra.fileInfo === "object" ? extra.fileInfo : null;
 
   const promptTuple = Array.isArray(historyEntry?.prompt) ? historyEntry.prompt : null;
   const promptGraph = (
-    (promptTuple && promptTuple[2] && typeof promptTuple[2] === "object" ? promptTuple[2] : null)
-    || (embedded.prompt && typeof embedded.prompt === "object" ? embedded.prompt : null)
-    || (safeRecord.prompt_graph && typeof safeRecord.prompt_graph === "object" ? safeRecord.prompt_graph : null)
+    asObject(promptTuple && promptTuple[2])
+    || asObject(embedded.prompt)
+    || asObject(safeRecord.prompt_graph)
     || (safeRecord.prompt && typeof safeRecord.prompt === "object" && !Array.isArray(safeRecord.prompt) ? safeRecord.prompt : null)
   );
 
   const extraData = promptTuple && promptTuple[3] && typeof promptTuple[3] === "object" ? promptTuple[3] : {};
   const extraPnginfo = extraData.extra_pnginfo && typeof extraData.extra_pnginfo === "object" ? extraData.extra_pnginfo : {};
   const workflow = (
-    (extraPnginfo.workflow && typeof extraPnginfo.workflow === "object" ? extraPnginfo.workflow : null)
-    || (embedded.workflow && typeof embedded.workflow === "object" ? embedded.workflow : null)
-    || (safeRecord.workflow && typeof safeRecord.workflow === "object" ? safeRecord.workflow : null)
+    asObject(extraPnginfo.workflow)
+    || asObject(embedded.workflow)
+    || asObject(safeRecord.workflow)
   );
 
   const a1111 = parseA1111Parameters(
@@ -315,77 +370,151 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
   );
 
   const contexts = Array.isArray(safeRecord.contexts) ? safeRecord.contexts.filter(c => c && typeof c === "object") : [];
+  const roleByNodeId = new Map();
+  for (const ctx of contexts) {
+    if (ctx.node_id != null && ctx.channel_role) {
+      roleByNodeId.set(String(ctx.node_id), ctx.channel_role);
+    }
+  }
 
   const matchedPpKey = safeRecord.pp_node_id != null ? String(safeRecord.pp_node_id) : "";
+  const outIdx = Number.isInteger(safeRecord.output_index) ? safeRecord.output_index : 0;
   const unwrapPaletteUi = (raw) => {
-    if (Array.isArray(raw) && raw.length === 1 && raw[0] && typeof raw[0] === "object") return raw[0];
-    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+    const parsed = typeof raw === "string" ? asObject(raw) : raw;
+    if (Array.isArray(parsed)) {
+      if (parsed.length === 1) return asObject(parsed[0]);
+      if (parsed[outIdx] && typeof parsed[outIdx] === "object") return asObject(parsed[outIdx]);
+      if (parsed.length > 0) return asObject(parsed[0]);
+      return null;
+    }
+    return parsed && typeof parsed === "object" ? parsed : null;
   };
   const collectPaletteCandidates = () => {
     const out = [];
+    const negOut = [];
     const seen = new Set();
-    const pushCandidate = (obj) => {
+    const pushCandidate = (rawObj, target = out) => {
+      const obj = unwrapPaletteUi(rawObj);
       if (!obj || typeof obj !== "object" || seen.has(obj)) return;
       seen.add(obj);
-      out.push(obj);
+      target.push(obj);
     };
     const historyOutputs = historyEntry?.outputs && typeof historyEntry.outputs === "object" ? historyEntry.outputs : {};
-    const histPaletteContainer = extraPnginfo.prompt_palette && typeof extraPnginfo.prompt_palette === "object"
-      ? extraPnginfo.prompt_palette : null;
+    const histPaletteContainer = asObject(extraPnginfo.prompt_palette);
     const histPaletteNodes = histPaletteContainer?.nodes && typeof histPaletteContainer.nodes === "object"
       ? histPaletteContainer.nodes : {};
-    const embPaletteContainer = embedded.prompt_palette && typeof embedded.prompt_palette === "object"
-      ? embedded.prompt_palette : null;
+    const embPaletteContainer = asObject(embedded.prompt_palette);
     const embPaletteNodes = embPaletteContainer?.nodes && typeof embPaletteContainer.nodes === "object"
       ? embPaletteContainer.nodes : {};
 
     // 1. Exact matched Prompt Palette node first
     if (matchedPpKey) {
-      pushCandidate(unwrapPaletteUi(historyOutputs[matchedPpKey]?.prompt_palette));
+      pushCandidate(historyOutputs[matchedPpKey]?.prompt_palette);
       pushCandidate(histPaletteNodes[matchedPpKey]);
       pushCandidate(embPaletteNodes[matchedPpKey]);
     }
-    // 2. Context node IDs (prefer positive-feeding context when multiple exist)
+    // 2. Context node IDs (route dedicated negative nodes separately)
     for (const ctx of contexts) {
       if (ctx.node_id == null) continue;
       const cid = String(ctx.node_id);
-      if (ctx.channel_role === "negative") continue;
-      pushCandidate(unwrapPaletteUi(historyOutputs[cid]?.prompt_palette));
-      pushCandidate(histPaletteNodes[cid]);
-      pushCandidate(embPaletteNodes[cid]);
+      const target = ctx.channel_role === "negative" ? negOut : out;
+      pushCandidate(historyOutputs[cid]?.prompt_palette, target);
+      pushCandidate(histPaletteNodes[cid], target);
+      pushCandidate(embPaletteNodes[cid], target);
     }
-    // 3. Primary / single-node metadata from history or PNG chunks
-    pushCandidate(unwrapPaletteUi(extraPnginfo.prompt_palette_metadata));
-    pushCandidate(unwrapPaletteUi(histPaletteContainer?.primary));
-    pushCandidate(unwrapPaletteUi(embedded.prompt_palette_metadata));
-    pushCandidate(unwrapPaletteUi(embPaletteContainer?.primary));
-    // 4. Any PromptPalette outputs in history.outputs (when single PP run wasn't strictly matched)
-    const allUiOutputs = Object.values(historyOutputs)
-      .map(o => unwrapPaletteUi(o?.prompt_palette))
-      .filter(Boolean);
-    if (allUiOutputs.length === 1) {
-      pushCandidate(allUiOutputs[0]);
+    // 3. Primary / single-node metadata from history or image chunks
+    pushCandidate(extraPnginfo.prompt_palette_metadata);
+    pushCandidate(histPaletteContainer?.primary);
+    pushCandidate(embedded.prompt_palette_metadata);
+    pushCandidate(embPaletteContainer?.primary);
+    // 4. Any remaining nodes in palette containers or history.outputs
+    for (const [nid, nodeMeta] of Object.entries(histPaletteNodes)) {
+      pushCandidate(nodeMeta, roleByNodeId.get(nid) === "negative" ? negOut : out);
     }
-    return out;
+    for (const [nid, nodeMeta] of Object.entries(embPaletteNodes)) {
+      pushCandidate(nodeMeta, roleByNodeId.get(nid) === "negative" ? negOut : out);
+    }
+    for (const [nid, o] of Object.entries(historyOutputs)) {
+      if (o?.prompt_palette) pushCandidate(o.prompt_palette, roleByNodeId.get(nid) === "negative" ? negOut : out);
+    }
+    // 5. Fallback to workflow node properties (survives ComfyUI restarts / stripped chunks)
+    if (workflow && Array.isArray(workflow.nodes)) {
+      for (const wn of workflow.nodes) {
+        if (!wn || typeof wn !== "object" || wn.id == null) continue;
+        const nid = String(wn.id);
+        const props = wn.properties && typeof wn.properties === "object" ? wn.properties : null;
+        if (!props) continue;
+        const target = roleByNodeId.get(nid) === "negative" ? negOut : out;
+        if (props.prompt_palette_last_result && typeof props.prompt_palette_last_result === "object") {
+          pushCandidate(props.prompt_palette_last_result, target);
+        } else if (
+          typeof props.prompt_palette_resolved_prompt === "string"
+          || typeof props.prompt_palette_source_text === "string"
+        ) {
+          pushCandidate({
+            positive_prompt: props.prompt_palette_resolved_prompt,
+            negative_prompt: props.prompt_palette_resolved_negative_prompt,
+            source_text: props.prompt_palette_source_text,
+            source_prompt: props.prompt_palette_source_text,
+          }, target);
+        }
+      }
+    }
+    return { paletteSources: out, negativePaletteSources: negOut };
   };
-  const paletteSources = collectPaletteCandidates();
+  const { paletteSources, negativePaletteSources } = collectPaletteCandidates();
 
   // Prompts extraction: always preserve raw input vs final resolved separately.
   let resolvedPositive = cleanString(safeRecord.resolved_positive);
   let resolvedNegative = cleanString(safeRecord.resolved_negative);
+  let encodedPositive = null;
+  let encodedNegative = null;
   let authoredPositive = cleanString(safeRecord.authored_positive);
   let authoredNegative = cleanString(safeRecord.authored_negative);
   let rawInputBody = null;
   let rawNegativeBody = null;
+  let promptPrefix = null;
+  let promptSuffix = null;
+  let negativePrefix = null;
+  let negativeSuffix = null;
+  let enhancerOverride = null;
+  let workspaceFields = null;
+  let spatialLoraPlan = null;
 
   for (const ctx of contexts) {
     const role = ctx.channel_role || "positive";
     const ref = ctx.refinement && typeof ctx.refinement === "object" ? ctx.refinement : {};
-    if (!resolvedPositive && role !== "negative") {
+    if (ref.spatial_lora_plan && typeof ref.spatial_lora_plan === "object" && !spatialLoraPlan) {
+      spatialLoraPlan = ref.spatial_lora_plan;
+    }
+    if (ref.workspace_fields && typeof ref.workspace_fields === "object" && !workspaceFields) {
+      workspaceFields = ref.workspace_fields;
+    }
+    if (role === "negative") {
+      if (!resolvedNegative) {
+        resolvedNegative = cleanString(ctx.resolved_prompt) || cleanString(ref.positive_prompt) || cleanString(ref.negative_prompt);
+      }
+      if (!encodedNegative) encodedNegative = cleanString(ref.encoded_prompt) || cleanString(ref.encoded_negative_prompt);
+      if (!rawNegativeBody) {
+        rawNegativeBody = cleanString(ctx.authored_positive) || cleanString(ref.source_text) || cleanString(ctx.authored_negative);
+      }
+      if (!authoredNegative) {
+        authoredNegative = cleanString(ref.source_prompt) || cleanString(ctx.authored_positive) || cleanString(ref.source_text);
+      }
+      if (!negativePrefix) negativePrefix = cleanString(ref.prompt_prefix);
+      if (!negativeSuffix) negativeSuffix = cleanString(ref.prompt_suffix);
+      continue;
+    }
+
+    if (!resolvedPositive) {
       resolvedPositive = cleanString(ctx.resolved_prompt) || cleanString(ref.positive_prompt);
     }
-    if (!resolvedNegative && (role === "negative" || role === "both" || safeRecord.provenance === "verified")) {
-      resolvedNegative = cleanString(ref.negative_prompt) || (role === "negative" ? cleanString(ctx.resolved_prompt) : null);
+    if (!resolvedNegative && (role === "both" || safeRecord.provenance === "verified")) {
+      resolvedNegative = cleanString(ref.negative_prompt);
+    }
+    if (!encodedPositive) encodedPositive = cleanString(ref.encoded_prompt);
+    if (!encodedNegative && (role === "both" || safeRecord.provenance === "verified")) {
+      encodedNegative = cleanString(ref.encoded_negative_prompt);
     }
     if (!rawInputBody) {
       rawInputBody = cleanString(ctx.authored_positive) || cleanString(ref.source_text);
@@ -399,21 +528,38 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     if (!authoredNegative) {
       authoredNegative = cleanString(ref.source_negative_prompt) || cleanString(ctx.authored_negative) || cleanString(ref.source_negative_text);
     }
+    if (!promptPrefix) promptPrefix = cleanString(ref.prompt_prefix);
+    if (!promptSuffix) promptSuffix = cleanString(ref.prompt_suffix);
+    if (!negativePrefix) negativePrefix = cleanString(ref.negative_prefix);
+    if (!negativeSuffix) negativeSuffix = cleanString(ref.negative_suffix);
+    if (!enhancerOverride) enhancerOverride = cleanString(ref.enhancer_override);
   }
 
   let anyMultiBatch = false;
+  let batchCount = null;
   for (const pal of paletteSources) {
     const singleBatchItem = pal.batch && Array.isArray(pal.prompts) && pal.prompts.length === 1 && pal.prompts[0] && typeof pal.prompts[0] === "object"
       ? pal.prompts[0]
       : null;
-    if (pal.batch && !singleBatchItem) anyMultiBatch = true;
-    if (!pal.batch || singleBatchItem) {
-      const sourceObj = singleBatchItem || pal;
+    if (pal.batch && !singleBatchItem) {
+      anyMultiBatch = true;
+      if (Number.isFinite(Number(pal.count)) && batchCount == null) batchCount = Number(pal.count);
+    }
+    const sourceObj = singleBatchItem || (!pal.batch ? pal : null);
+    if (sourceObj) {
       if (!resolvedPositive) {
         resolvedPositive = cleanString(sourceObj.resolved_prompt) || cleanString(sourceObj.positive_prompt) || cleanString(sourceObj.prompt);
       }
       if (!resolvedNegative) {
         resolvedNegative = cleanString(sourceObj.resolved_negative_prompt) || cleanString(sourceObj.negative_prompt);
+      }
+      if (!encodedPositive) encodedPositive = cleanString(sourceObj.encoded_prompt);
+      if (!encodedNegative) encodedNegative = cleanString(sourceObj.encoded_negative_prompt);
+      if (!spatialLoraPlan && sourceObj.spatial_lora_plan && typeof sourceObj.spatial_lora_plan === "object") {
+        spatialLoraPlan = sourceObj.spatial_lora_plan;
+      }
+      if (!workspaceFields && sourceObj.workspace_fields && typeof sourceObj.workspace_fields === "object") {
+        workspaceFields = sourceObj.workspace_fields;
       }
     }
     if (!authoredPositive) {
@@ -424,6 +570,29 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     }
     if (!rawInputBody) rawInputBody = cleanString(pal.source_text);
     if (!rawNegativeBody) rawNegativeBody = cleanString(pal.source_negative_text);
+    if (!promptPrefix) promptPrefix = cleanString(pal.prompt_prefix);
+    if (!promptSuffix) promptSuffix = cleanString(pal.prompt_suffix);
+    if (!negativePrefix) negativePrefix = cleanString(pal.negative_prefix);
+    if (!negativeSuffix) negativeSuffix = cleanString(pal.negative_suffix);
+    if (!enhancerOverride) enhancerOverride = cleanString(pal.enhancer_override);
+  }
+  for (const negPal of negativePaletteSources) {
+    const singleBatchItem = negPal.batch && Array.isArray(negPal.prompts) && negPal.prompts.length === 1 && negPal.prompts[0] && typeof negPal.prompts[0] === "object"
+      ? negPal.prompts[0]
+      : null;
+    const sourceObj = singleBatchItem || (!negPal.batch ? negPal : null);
+    if (sourceObj && !resolvedNegative) {
+      resolvedNegative = cleanString(sourceObj.resolved_prompt) || cleanString(sourceObj.positive_prompt) || cleanString(sourceObj.negative_prompt);
+    }
+    if (sourceObj && !encodedNegative) {
+      encodedNegative = cleanString(sourceObj.encoded_prompt) || cleanString(sourceObj.encoded_negative_prompt);
+    }
+    if (!authoredNegative) {
+      authoredNegative = cleanString(negPal.source_prompt) || cleanString(negPal.raw_prompt) || cleanString(negPal.source_text);
+    }
+    if (!rawNegativeBody) rawNegativeBody = cleanString(negPal.source_text);
+    if (!negativePrefix) negativePrefix = cleanString(negPal.prompt_prefix);
+    if (!negativeSuffix) negativeSuffix = cleanString(negPal.prompt_suffix);
   }
   if (!anyMultiBatch) {
     if (!resolvedPositive) {
@@ -478,13 +647,25 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
 
   const loras = [];
   const loraIndexByKey = new Map();
+  const effectiveLoraStrengths = (item) => {
+    const status = String(item.status || "applied");
+    const useEffective = status === "loaded" || status === "disabled";
+    const sm = useEffective
+      ? (item.effective_model_strength ?? item.model_strength ?? 1)
+      : (item.model_strength ?? item.effective_model_strength ?? 1);
+    const sc = useEffective
+      ? (item.effective_clip_strength ?? item.clip_strength ?? sm)
+      : (item.clip_strength ?? item.effective_clip_strength ?? sm);
+    return { sm, sc, status };
+  };
   const addLora = (name, modelStrength = 1, clipStrength = modelStrength, status = "applied", extraLora = {}) => {
     if (typeof name !== "string" || !name.trim()) return;
     const cleanName = name.trim();
     const sm = Number.isFinite(Number(modelStrength)) ? Number(modelStrength) : 1;
     const sc = Number.isFinite(Number(clipStrength)) ? Number(clipStrength) : sm;
-    const key = `${cleanName}|${sm}|${sc}`;
     const filename = typeof extraLora.filename === "string" && extraLora.filename.trim() ? extraLora.filename.trim() : null;
+    const normId = normalizeLoraLookupKey(filename || cleanName) || cleanName.toLowerCase();
+    const key = `${normId}|${sm}|${sc}`;
     const source = typeof extraLora.source === "string" && extraLora.source ? extraLora.source : (status === "graph" ? "graph" : "positive");
     const authoredModelStrength = Number.isFinite(Number(extraLora.authoredModelStrength)) && Number(extraLora.authoredModelStrength) !== sm
       ? Number(extraLora.authoredModelStrength)
@@ -493,13 +674,35 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
       ? Number(extraLora.authoredClipStrength)
       : null;
 
-    const existingIdx = loraIndexByKey.get(key);
-    if (existingIdx !== undefined) {
+    let existingIdx = loraIndexByKey.get(key);
+    if (existingIdx === undefined) {
+      const stem = normId.split("/").pop();
+      existingIdx = loras.findIndex(item => {
+        if (Math.abs(item.modelStrength - sm) >= 1e-4 || Math.abs(item.clipStrength - sc) >= 1e-4) return false;
+        const itemKey = normalizeLoraLookupKey(item.filename || item.name);
+        return itemKey === normId || (itemKey.includes("/") !== normId.includes("/") && itemKey.split("/").pop() === stem);
+      });
+    }
+    if (existingIdx !== undefined && existingIdx >= 0) {
       const existing = loras[existingIdx];
       if (!existing.filename && filename) existing.filename = filename;
-      if (existing.status === "applied" && status && status !== "applied") existing.status = status;
+      if (["applied", "text_only", "external", "authored"].includes(existing.status) && status && !["applied", "text_only", "external", "authored"].includes(status)) {
+        existing.status = status;
+      }
       if (existing.authoredModelStrength == null && authoredModelStrength != null) existing.authoredModelStrength = authoredModelStrength;
       if (existing.authoredClipStrength == null && authoredClipStrength != null) existing.authoredClipStrength = authoredClipStrength;
+      if (extraLora.spatial && !existing.spatial) {
+        Object.assign(existing, {
+          spatial: true,
+          boxIndex: extraLora.boxIndex ?? existing.boxIndex ?? null,
+          boxRole: extraLora.boxRole ?? existing.boxRole ?? null,
+          feather: extraLora.feather ?? existing.feather ?? null,
+          startPercent: extraLora.startPercent ?? existing.startPercent ?? null,
+          endPercent: extraLora.endPercent ?? existing.endPercent ?? null,
+          denoise: extraLora.denoise ?? existing.denoise ?? null,
+          isolationMode: extraLora.isolationMode ?? existing.isolationMode ?? null,
+        });
+      }
       return;
     }
     loraIndexByKey.set(key, loras.length);
@@ -512,6 +715,15 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
       authoredClipStrength,
       source,
       status: status || "applied",
+      spatial: Boolean(extraLora.spatial),
+      boxIndex: extraLora.boxIndex ?? null,
+      boxRole: extraLora.boxRole ?? null,
+      feather: extraLora.feather ?? null,
+      startPercent: extraLora.startPercent ?? null,
+      endPercent: extraLora.endPercent ?? null,
+      denoise: extraLora.denoise ?? null,
+      isolationMode: extraLora.isolationMode ?? null,
+      dynamicSelection: null,
     });
   };
 
@@ -539,16 +751,22 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     if (Array.isArray(refLoras)) {
       for (const item of refLoras) {
         if (item && typeof item.name === "string") {
+          const { sm, sc, status } = effectiveLoraStrengths(item);
           addLora(
             item.name,
-            item.effective_model_strength ?? item.model_strength ?? 1,
-            item.effective_clip_strength ?? item.clip_strength ?? 1,
-            item.status || "applied",
+            sm,
+            sc,
+            status,
             {
               filename: item.filename,
-              source: item.source || "positive",
+              source: item.source || (ctx.channel_role === "negative" ? "negative" : "positive"),
               authoredModelStrength: item.model_strength,
               authoredClipStrength: item.clip_strength,
+              spatial: Boolean(item.spatial || String(item.source || "").startsWith("spatial_box_")),
+              feather: item.feather,
+              startPercent: item.start_percent,
+              endPercent: item.end_percent,
+              denoise: item.denoise,
             }
           );
         }
@@ -556,17 +774,23 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     }
   }
 
-  for (const pal of paletteSources) {
+  for (const pal of [...paletteSources, ...negativePaletteSources]) {
+    const isNegPal = negativePaletteSources.includes(pal);
     const singleBatchItem = pal.batch && Array.isArray(pal.prompts) && pal.prompts.length === 1 && pal.prompts[0] && typeof pal.prompts[0] === "object"
       ? pal.prompts[0]
       : null;
-    if (typeof pal.lora_mode === "string" && !loraMode) loraMode = pal.lora_mode;
-    if (typeof pal.processing_mode === "string" && !processingMode) processingMode = pal.processing_mode;
-    if (typeof pal.clip_token_count === "number" && pal.clip_token_count >= 0 && clipTokenCount == null) {
-      clipTokenCount = pal.clip_token_count;
+    if (!isNegPal) {
+      if (typeof pal.lora_mode === "string" && !loraMode) loraMode = pal.lora_mode;
+      if (typeof pal.processing_mode === "string" && !processingMode) processingMode = pal.processing_mode;
+      if (typeof pal.clip_token_count === "number" && pal.clip_token_count >= 0 && clipTokenCount == null) {
+        clipTokenCount = pal.clip_token_count;
+      }
+      if (pal.used_enhancer === true) usedEnhancer = true;
+      if (pal.positive_antonyms === true) positiveAntonyms = true;
     }
-    if (pal.used_enhancer === true) usedEnhancer = true;
-    if (pal.positive_antonyms === true) positiveAntonyms = true;
+    for (const w of Array.isArray(pal.wildcards_used) ? pal.wildcards_used : []) {
+      if (typeof w === "string" && w.trim()) wildcardSet.add(w.trim());
+    }
     collectVariables(pal.variables);
     for (const sel of Array.isArray(pal.branch_selections) ? pal.branch_selections : []) {
       pushSelection(sel);
@@ -575,20 +799,43 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     if (Array.isArray(palLoras)) {
       for (const item of palLoras) {
         if (item && typeof item.name === "string") {
+          const { sm, sc, status } = effectiveLoraStrengths(item);
           addLora(
             item.name,
-            item.effective_model_strength ?? item.model_strength ?? 1,
-            item.effective_clip_strength ?? item.clip_strength ?? 1,
-            item.status || "applied",
+            sm,
+            sc,
+            status,
             {
               filename: item.filename,
-              source: item.source || "positive",
+              source: item.source || (isNegPal ? "negative" : "positive"),
               authoredModelStrength: item.model_strength,
               authoredClipStrength: item.clip_strength,
+              spatial: Boolean(item.spatial || String(item.source || "").startsWith("spatial_box_")),
+              feather: item.feather,
+              startPercent: item.start_percent,
+              endPercent: item.end_percent,
+              denoise: item.denoise,
             }
           );
         }
       }
+    }
+  }
+
+  if (spatialLoraPlan && Array.isArray(spatialLoraPlan.items)) {
+    for (const sp of spatialLoraPlan.items) {
+      if (!sp || typeof sp.lora_name !== "string") continue;
+      addLora(sp.lora_name, sp.strength_model ?? 1, sp.strength_clip ?? sp.strength_model ?? 1, "loaded", {
+        source: `spatial_box_${(Number(sp.index) || 0) + 1}`,
+        spatial: true,
+        boxIndex: (Number(sp.index) || 0) + 1,
+        boxRole: sp.role || null,
+        feather: sp.feather ?? null,
+        startPercent: sp.start_percent ?? null,
+        endPercent: sp.end_percent ?? null,
+        denoise: sp.denoise ?? null,
+        isolationMode: spatialLoraPlan.isolation_mode || null,
+      });
     }
   }
 
@@ -622,40 +869,65 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     extraParams.push({ key, label, value: val, copyValue: val });
   };
 
-  // Traverse promptGraph if available
+  // Traverse promptGraph if available (upstream nodes first, then remaining nodes for virtual-link/GetNode graphs)
   const { upstreamIds, allIds } = collectOrderedGraphNodes(promptGraph, safeRecord.output_node_id);
-  const searchIds = upstreamIds.length ? upstreamIds : allIds;
+  const upstreamSet = new Set(upstreamIds);
+  const upstreamHasModelLoader = upstreamIds.some(id => {
+    const ct = String(promptGraph?.[id]?.class_type || "");
+    return MODEL_LOADER_CLASSES.has(ct) || /Checkpoint|UNET|DiffusionModel|Lora/i.test(ct);
+  });
 
-  for (const nid of searchIds) {
+  for (const nid of allIds) {
     const node = promptGraph[nid];
     if (!node || typeof node !== "object") continue;
+    const isUpstream = !upstreamSet.size || upstreamSet.has(nid);
     const classType = String(node.class_type || "");
     const inputs = node.inputs && typeof node.inputs === "object" ? node.inputs : {};
 
-    if ((classType === "PromptPaletteEditor" || classType === "PromptPaletteCombinatorial") && (!matchedPpKey || nid === matchedPpKey || contexts.length <= 1)) {
+    if ((classType === "PromptPaletteEditor" || classType === "PromptPaletteCombinatorial") && (!matchedPpKey || nid === matchedPpKey || contexts.length <= 1 || roleByNodeId.has(nid))) {
+      const nodeRole = roleByNodeId.get(nid) || "";
       if (!processingMode && typeof inputs.processing_mode === "string") {
         processingMode = inputs.processing_mode;
       }
       if (!loraMode && typeof inputs.lora_mode === "string") {
         loraMode = inputs.lora_mode;
       }
-      if (!rawInputBody && typeof inputs.text === "string") {
-        rawInputBody = cleanString(inputs.text);
-      }
-      if (!rawNegativeBody && typeof inputs.negative_text === "string") {
-        rawNegativeBody = cleanString(inputs.negative_text);
-      }
-      if (!authoredPositive && typeof inputs.text === "string") {
-        authoredPositive = composeSourceParts(
-          [inputs.prompt_prefix, inputs.text, inputs.prompt_suffix],
-          typeof inputs.processing_mode === "string" ? inputs.processing_mode : ""
-        );
-      }
-      if (!authoredNegative && typeof inputs.negative_text === "string") {
-        authoredNegative = composeSourceParts(
-          [inputs.negative_prefix, inputs.negative_text, inputs.negative_suffix],
-          typeof inputs.processing_mode === "string" ? inputs.processing_mode : ""
-        );
+      if (nodeRole === "negative") {
+        if (!rawNegativeBody && typeof inputs.text === "string") {
+          rawNegativeBody = cleanString(inputs.text);
+        }
+        if (!authoredNegative && typeof inputs.text === "string") {
+          authoredNegative = composeSourceParts(
+            [inputs.prompt_prefix, inputs.text, inputs.prompt_suffix],
+            typeof inputs.processing_mode === "string" ? inputs.processing_mode : ""
+          );
+        }
+        if (!negativePrefix && typeof inputs.prompt_prefix === "string") negativePrefix = cleanString(inputs.prompt_prefix);
+        if (!negativeSuffix && typeof inputs.prompt_suffix === "string") negativeSuffix = cleanString(inputs.prompt_suffix);
+      } else {
+        if (!rawInputBody && typeof inputs.text === "string") {
+          rawInputBody = cleanString(inputs.text);
+        }
+        if (!rawNegativeBody && typeof inputs.negative_text === "string") {
+          rawNegativeBody = cleanString(inputs.negative_text);
+        }
+        if (!authoredPositive && typeof inputs.text === "string") {
+          authoredPositive = composeSourceParts(
+            [inputs.prompt_prefix, inputs.text, inputs.prompt_suffix],
+            typeof inputs.processing_mode === "string" ? inputs.processing_mode : ""
+          );
+        }
+        if (!authoredNegative && typeof inputs.negative_text === "string") {
+          authoredNegative = composeSourceParts(
+            [inputs.negative_prefix, inputs.negative_text, inputs.negative_suffix],
+            typeof inputs.processing_mode === "string" ? inputs.processing_mode : ""
+          );
+        }
+        if (!promptPrefix && typeof inputs.prompt_prefix === "string") promptPrefix = cleanString(inputs.prompt_prefix);
+        if (!promptSuffix && typeof inputs.prompt_suffix === "string") promptSuffix = cleanString(inputs.prompt_suffix);
+        if (!negativePrefix && typeof inputs.negative_prefix === "string") negativePrefix = cleanString(inputs.negative_prefix);
+        if (!negativeSuffix && typeof inputs.negative_suffix === "string") negativeSuffix = cleanString(inputs.negative_suffix);
+        if (!enhancerOverride && typeof inputs.enhancer_override === "string") enhancerOverride = cleanString(inputs.enhancer_override);
       }
     }
 
@@ -686,22 +958,23 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
       }
     }
 
-    if (MODEL_LOADER_CLASSES.has(classType) || /Loader|Checkpoint|UNET|DiffusionModel|Lora/i.test(classType)) {
+    if ((MODEL_LOADER_CLASSES.has(classType) || /Loader|Checkpoint|UNET|DiffusionModel|Lora/i.test(classType)) && !/Upscale/i.test(classType)) {
       if (!model) {
-        model = cleanScalarText(resolveInputValue(promptGraph, inputs, ["ckpt_name", "unet_name", "model_name", "diffusion_model"]));
+        model = cleanScalarText(resolveInputValue(promptGraph, inputs, ["ckpt_name", "unet_name", "model_name", "diffusion_model", "model_path"]));
       }
       if (!clip) {
         const c1 = cleanScalarText(resolveInputValue(promptGraph, inputs, ["clip_name", "clip_name1"]));
         const c2 = cleanScalarText(resolveInputValue(promptGraph, inputs, ["clip_name2"]));
         const c3 = cleanScalarText(resolveInputValue(promptGraph, inputs, ["clip_name3"]));
-        const clips = [c1, c2, c3].filter(Boolean);
+        const c4 = cleanScalarText(resolveInputValue(promptGraph, inputs, ["clip_name4"]));
+        const clips = [c1, c2, c3, c4].filter(Boolean);
         if (clips.length) clip = clips.join(" + ");
       }
       if (!vae) {
         vae = cleanScalarText(resolveInputValue(promptGraph, inputs, ["vae_name"]));
       }
-      if (/LoraLoader/i.test(classType) || /Lora/i.test(classType)) {
-        const loraNameVal = resolveInputValue(promptGraph, inputs, ["lora_name"]);
+      if ((isUpstream || !upstreamHasModelLoader) && (/LoraLoader/i.test(classType) || /Lora/i.test(classType))) {
+        const loraNameVal = resolveInputValue(promptGraph, inputs, ["lora_name", "lora", "lora_path"]);
         if (typeof loraNameVal === "string" && loraNameVal.trim() && loraNameVal !== "None") {
           const sm = resolveInputValue(promptGraph, inputs, ["strength_model", "strength"]);
           const sc = resolveInputValue(promptGraph, inputs, ["strength_clip", "strength_model", "strength"]);
@@ -721,8 +994,8 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
             const idx = stackMatch[1];
             const sw = inputs[`switch_${idx}`];
             if (sw === false || String(sw || "").toLowerCase() === "off") continue;
-            const sm = resolveInputValue(promptGraph, inputs, [`model_weight_${idx}`, `lora_wt_${idx}`, `strength_${idx}`]);
-            const sc = resolveInputValue(promptGraph, inputs, [`clip_weight_${idx}`, `model_weight_${idx}`, `lora_wt_${idx}`, `strength_${idx}`]);
+            const sm = resolveInputValue(promptGraph, inputs, [`strength_model_${idx}`, `model_weight_${idx}`, `lora_wt_${idx}`, `lora_strength_${idx}`, `strength_${idx}`]);
+            const sc = resolveInputValue(promptGraph, inputs, [`strength_clip_${idx}`, `clip_weight_${idx}`, `strength_model_${idx}`, `model_weight_${idx}`, `lora_wt_${idx}`, `lora_strength_${idx}`, `strength_${idx}`]);
             addLora(v, sm ?? 1, sc ?? sm ?? 1, "graph");
           }
         }
@@ -752,11 +1025,14 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
       pushExtraParam("controlnet_strength", "ControlNet str", resolveInputValue(promptGraph, inputs, "strength"));
     }
 
-    if (/Empty.*Latent/i.test(classType) || (inputs.width != null && inputs.height != null && inputs.batch_size != null)) {
+    if (/Empty.*Latent/i.test(classType) || classType === "PromptPaletteResolutionSelector" || (inputs.width != null && inputs.height != null && inputs.batch_size != null)) {
       if (!width) width = cleanScalarText(resolveInputValue(promptGraph, inputs, "width"));
       if (!height) height = cleanScalarText(resolveInputValue(promptGraph, inputs, "height"));
       if (!batchSize) batchSize = cleanScalarText(resolveInputValue(promptGraph, inputs, "batch_size"));
       if (inputs.length != null) pushExtraParam("length", "Frames / length", resolveInputValue(promptGraph, inputs, "length"));
+      if (classType === "PromptPaletteResolutionSelector" && inputs.model_profile != null) {
+        pushExtraParam("latent_profile", "Latent profile", resolveInputValue(promptGraph, inputs, "model_profile"));
+      }
     }
   }
 
@@ -794,16 +1070,18 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     }
   }
 
-  if (!width && (extra.dimensions?.width || embedded.width)) {
-    width = cleanScalarText(extra.dimensions?.width ?? embedded.width);
+  if (!width && (extra.dimensions?.width || embedded.width || fileInfo?.width)) {
+    width = cleanScalarText(extra.dimensions?.width ?? embedded.width ?? fileInfo?.width);
   }
-  if (!height && (extra.dimensions?.height || embedded.height)) {
-    height = cleanScalarText(extra.dimensions?.height ?? embedded.height);
+  if (!height && (extra.dimensions?.height || embedded.height || fileInfo?.height)) {
+    height = cleanScalarText(extra.dimensions?.height ?? embedded.height ?? fileInfo?.height);
   }
   if (!resolvedPositive && a1111.positive) resolvedPositive = a1111.positive;
   if (!resolvedNegative && a1111.negative) resolvedNegative = a1111.negative;
   if (a1111.clipSkip != null) pushExtraParam("clip_skip", "CLIP skip", a1111.clipSkip);
   if (!resolution && width && height) resolution = `${width}×${height}`;
+  const aspectRatio = formatAspectRatio(width, height);
+  const megapixels = (Number(width) > 0 && Number(height) > 0) ? ((Number(width) * Number(height)) / 1e6).toFixed(2) : null;
   if (clipTokenCount != null && clipTokenCount >= 0) pushExtraParam("clip_tokens", "CLIP tokens", String(clipTokenCount));
   if (loraMode && (loras.length > 0 || loraMode !== "auto")) pushExtraParam("lora_mode", "LoRA mode", loraMode);
   if (processingMode && processingMode !== "entire text as one") pushExtraParam("processing_mode", "Processing", processingMode);
@@ -926,21 +1204,144 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
   const negativePrompt = resolvedNegative ?? authoredNegative;
   const variableEntries = Object.entries(variables).map(([name, value]) => ({ name, value }));
 
+  // Extract any <lora:...> tags present in resolved prompt text (deduplicating against recorded LoRAs).
+  if (resolvedPositive) {
+    for (const t of loraTags(resolvedPositive)) {
+      addLora(t.name, t.model, t.clip, "text_only", { source: "positive" });
+    }
+  }
+  if (resolvedNegative) {
+    for (const t of loraTags(resolvedNegative)) {
+      addLora(t.name, t.model, t.clip, "text_only", { source: "negative" });
+    }
+  }
+
+  // Also capture unconditional static <lora:...> tags from authored sources if missing
+  // (e.g. legacy runs where tags were stripped during execution without history metadata).
+  const hasRecordedLoraKey = name => {
+    const nk = normalizeLoraLookupKey(name);
+    const stem = nk.split("/").pop();
+    return loras.some(item => {
+      const ik = normalizeLoraLookupKey(item.filename || item.name);
+      return ik === nk || (ik.includes("/") !== nk.includes("/") && ik.split("/").pop() === stem);
+    });
+  };
+  if (authoredPositive) {
+    for (const t of loraTags(stripBraceSyntax(authoredPositive))) {
+      if (!hasRecordedLoraKey(t.name)) {
+        addLora(t.name, t.model, t.clip, "authored", { source: "positive" });
+      }
+    }
+  }
+  if (authoredNegative) {
+    for (const t of loraTags(stripBraceSyntax(authoredNegative))) {
+      if (!hasRecordedLoraKey(t.name)) {
+        addLora(t.name, t.model, t.clip, "authored", { source: "negative" });
+      }
+    }
+  }
+
+  // Annotate active LoRAs selected via dynamic syntax (e.g. {+<lora:a:0.4>|<lora:a:0.8>} or <lora:a:{+0.4|0.8}>).
+  const rawSourcesText = [authoredPositive, authoredNegative, rawInputBody, rawNegativeBody].filter(Boolean).join("\n");
+  for (const lora of loras) {
+    const loraKey = normalizeLoraLookupKey(lora.filename || lora.name);
+    const loraStem = loraKey.split("/").pop();
+    const matchesKey = candidateName => {
+      const ck = normalizeLoraLookupKey(candidateName);
+      return ck === loraKey || (ck.includes("/") !== loraKey.includes("/") && ck.split("/").pop() === loraStem);
+    };
+    for (const sel of selections) {
+      if (sel.kind !== "brace" || typeof sel.chosen !== "string") continue;
+      const chosenTags = loraTags(sel.chosen);
+      const matchedTag = chosenTags.find(t =>
+        matchesKey(t.name) && Math.abs(t.model - lora.modelStrength) < 1e-4 && Math.abs(t.clip - lora.clipStrength) < 1e-4
+      );
+      if (matchedTag) {
+        lora.dynamicSelection = {
+          kind: "brace",
+          raw: sel.raw || null,
+          chosen: sel.chosen,
+          optionsCount: Array.isArray(sel.options) ? sel.options.length : null,
+        };
+        break;
+      }
+      if (!chosenTags.length && typeof sel.raw === "string" && rawSourcesText.includes(sel.raw)) {
+        const idx = rawSourcesText.indexOf(sel.raw);
+        const before = rawSourcesText.slice(Math.max(0, idx - 160), idx);
+        const inlineMatch = /<lora:([^:<>\r\n]+):([^>\r\n]*)$/i.exec(before);
+        if (inlineMatch && matchesKey(inlineMatch[1])) {
+          lora.dynamicSelection = {
+            kind: "inline-strength",
+            raw: sel.raw,
+            chosen: sel.chosen,
+            optionsCount: Array.isArray(sel.options) ? sel.options.length : null,
+          };
+          break;
+        }
+      }
+    }
+    if (!lora.dynamicSelection && rawSourcesText) {
+      const escapedStem = loraStem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const dynBraceRe = new RegExp(`\\{[+\\-*~@%][^}]*<lora:[^:<>\r\n]*${escapedStem}[^}]*\\}`, "i");
+      const dynInlineRe = new RegExp(`<lora:[^:<>\r\n]*${escapedStem}[^:<>\r\n]*:\\{[^}]+\\}>`, "i");
+      const m = dynBraceRe.exec(rawSourcesText) || dynInlineRe.exec(rawSourcesText);
+      if (m) {
+        lora.dynamicSelection = { kind: "syntax", raw: m[0], chosen: null, optionsCount: null };
+      }
+    }
+  }
+
+  const basicParameterEntries = parameterEntries.filter(entry => BASIC_PARAM_KEYS.has(entry.key));
+  const additionalParameterEntries = parameterEntries.filter(entry => !BASIC_PARAM_KEYS.has(entry.key));
+
+  const positiveDiff = (authoredPositive && resolvedPositive && authoredPositive !== resolvedPositive)
+    ? diffPromptText(authoredPositive, resolvedPositive)
+    : null;
+  const negativeDiff = (authoredNegative && resolvedNegative && authoredNegative !== resolvedNegative)
+    ? diffPromptText(authoredNegative, resolvedNegative)
+    : null;
+  const promptsDiffer = Boolean(positiveDiff || negativeDiff);
+
+  const rawEmbeddedEntries = [];
+  for (const [k, v] of Object.entries(embedded)) {
+    if (k === "width" || k === "height" || v == null) continue;
+    const textVal = typeof v === "string" ? v : JSON.stringify(v, null, 2);
+    if (textVal) rawEmbeddedEntries.push({ key: k, value: textVal, isJson: typeof v !== "string" });
+  }
+
   return {
     id: safeRecord.id || null,
     promptId: cleanScalarText(safeRecord.prompt_id),
     filename: safeRecord.image?.filename || "",
+    imagePath: safeRecord.image ? [safeRecord.image.type || "output", safeRecord.image.subfolder || "", safeRecord.image.filename || ""].filter(Boolean).join("/") : "",
     provenance: safeRecord.provenance || "run-associated",
     completedAt: safeRecord.completed_at || 0,
     workflowHash: cleanScalarText(safeRecord.workflow_hash),
+    outputNodeId: cleanScalarText(safeRecord.output_node_id),
+    outputIndex: Number.isInteger(safeRecord.output_index) ? safeRecord.output_index : 0,
+    fileInfo,
+    isMultiBatch: anyMultiBatch,
+    batchCount,
     positivePrompt,
     resolvedPositive,
+    encodedPositive,
     authoredPositive,
     rawInputBody,
     negativePrompt,
     resolvedNegative,
+    encodedNegative,
     authoredNegative,
     rawNegativeBody,
+    promptPrefix,
+    promptSuffix,
+    negativePrefix,
+    negativeSuffix,
+    enhancerOverride,
+    positiveDiff,
+    negativeDiff,
+    promptsDiffer,
+    workspaceFields,
+    spatialLoraPlan,
     wildcardsUsed: [...wildcardSet],
     selections,
     variables,
@@ -966,11 +1367,16 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     width,
     height,
     resolution,
+    aspectRatio,
+    megapixels,
     batchSize,
     parameterEntries,
+    basicParameterEntries,
+    additionalParameterEntries,
     workflow,
     promptGraph,
     workflowComponents,
+    rawEmbeddedEntries,
     hasWorkflow: Boolean(workflow || promptGraph),
     hasModelsOrLoras: Boolean(model || clip || vae || loras.length),
     hasPrompts: Boolean(
@@ -978,6 +1384,194 @@ export function extractGenerationMetadata(record = {}, extra = {}) {
     ),
     hasParameters: parameterEntries.length > 0,
   };
+}
+
+export function buildGenerationMetadataJson(record = {}, meta = null, extra = {}) {
+  const safeRecord = record && typeof record === "object" ? record : {};
+  const info = meta || extractGenerationMetadata(safeRecord, extra);
+  const historyEntry = normalizeHistoryEntry(extra.historyEntry || safeRecord.history, safeRecord.prompt_id);
+  const embedded = extra.embedded && typeof extra.embedded === "object" ? extra.embedded : {};
+  const promptTuple = Array.isArray(historyEntry?.prompt) ? historyEntry.prompt : null;
+  const extraPnginfo = promptTuple?.[3]?.extra_pnginfo && typeof promptTuple[3].extra_pnginfo === "object"
+    ? promptTuple[3].extra_pnginfo
+    : {};
+
+  const payload = {
+    id: info.id || safeRecord.id || null,
+    prompt_id: info.promptId || safeRecord.prompt_id || null,
+    filename: info.filename || null,
+    provenance: info.provenance,
+    completed_at: info.completedAt || null,
+  };
+  if (info.width && info.height) {
+    payload.dimensions = {
+      width: Number(info.width) || info.width,
+      height: Number(info.height) || info.height,
+      ...(info.aspectRatio ? { aspect_ratio: info.aspectRatio } : {}),
+      ...(info.megapixels ? { megapixels: Number(info.megapixels) } : {}),
+    };
+  }
+  if (info.fileInfo) payload.file_info = info.fileInfo;
+
+  const prompts = {};
+  if (info.authoredPositive) prompts.original_positive = info.authoredPositive;
+  if (info.resolvedPositive) prompts.resolved_positive = info.resolvedPositive;
+  if (info.encodedPositive && info.encodedPositive !== info.resolvedPositive) prompts.encoded_positive = info.encodedPositive;
+  if (info.promptPrefix) prompts.prompt_prefix = info.promptPrefix;
+  if (info.promptSuffix) prompts.prompt_suffix = info.promptSuffix;
+  if (info.authoredNegative) prompts.original_negative = info.authoredNegative;
+  if (info.resolvedNegative) prompts.resolved_negative = info.resolvedNegative;
+  if (info.encodedNegative && info.encodedNegative !== info.resolvedNegative) prompts.encoded_negative = info.encodedNegative;
+  if (info.negativePrefix) prompts.negative_prefix = info.negativePrefix;
+  if (info.negativeSuffix) prompts.negative_suffix = info.negativeSuffix;
+  if (info.enhancerOverride) prompts.enhancer_override = info.enhancerOverride;
+  if (info.positiveDiff) prompts.positive_diff = { additions: info.positiveDiff.additions, removals: info.positiveDiff.removals };
+  if (Object.keys(prompts).length) payload.prompts = prompts;
+
+  if (info.loras.length) {
+    payload.loras = info.loras.map(item => ({
+      name: item.name,
+      ...(item.filename ? { filename: item.filename } : {}),
+      model_strength: item.modelStrength,
+      clip_strength: item.clipStrength,
+      ...(item.authoredModelStrength != null ? { authored_model_strength: item.authoredModelStrength } : {}),
+      ...(item.authoredClipStrength != null ? { authored_clip_strength: item.authoredClipStrength } : {}),
+      status: item.status,
+      source: item.source,
+      ...(item.spatial ? { spatial: true, ...(item.boxIndex != null ? { box_index: item.boxIndex } : {}), ...(item.feather != null ? { feather: item.feather } : {}) } : {}),
+      ...(item.dynamicSelection ? { dynamic_selection: item.dynamicSelection } : {}),
+    }));
+  }
+
+  const models = {};
+  if (info.model) models.model = info.model;
+  if (info.clip) models.clip = info.clip;
+  if (info.vae) models.vae = info.vae;
+  if (Object.keys(models).length) payload.models = models;
+
+  if (info.parameterEntries.length) {
+    const params = {};
+    for (const p of info.parameterEntries) params[p.key] = p.value;
+    payload.parameters = params;
+  }
+
+  if (info.wildcardsUsed.length) payload.wildcards_used = info.wildcardsUsed;
+  if (info.selections.length) payload.selections = info.selections;
+  if (info.variableEntries.length) payload.variables = info.variables;
+  if (info.workspaceFields) payload.workspace_fields = info.workspaceFields;
+  if (info.spatialLoraPlan) payload.spatial_lora_plan = info.spatialLoraPlan;
+  if (typeof safeRecord.notes === "string" && safeRecord.notes.trim()) payload.notes = safeRecord.notes.trim();
+  if (Array.isArray(safeRecord.tags) && safeRecord.tags.length) payload.tags = safeRecord.tags;
+
+  const paletteMeta = (
+    asObject(extraPnginfo.prompt_palette)
+    || asObject(extraPnginfo.prompt_palette_metadata)
+    || asObject(embedded.prompt_palette)
+    || asObject(embedded.prompt_palette_metadata)
+  );
+  if (paletteMeta) payload.prompt_palette = paletteMeta;
+  else if (Array.isArray(safeRecord.contexts) && safeRecord.contexts.length) payload.contexts = safeRecord.contexts;
+  if (info.promptGraph) payload.prompt_graph = info.promptGraph;
+  if (typeof embedded.parameters === "string" && embedded.parameters.trim()) {
+    payload.raw_parameters = embedded.parameters;
+  }
+  return JSON.stringify(payload, null, 2);
+}
+
+const runEnrichmentCache = new Map();
+
+function rememberEnrichmentBounded(key, value, max = 128) {
+  if (!key) return;
+  if (runEnrichmentCache.size >= max && !runEnrichmentCache.has(key)) {
+    const oldest = runEnrichmentCache.keys().next().value;
+    if (oldest !== undefined) runEnrichmentCache.delete(oldest);
+  }
+  runEnrichmentCache.set(key, value);
+}
+
+export async function fetchGenerationEnrichment(record, fetchApi, signal = null) {
+  const cacheKey = record?.id ? `id:${record.id}` : record?.prompt_id ? `run:${record.prompt_id}` : "";
+  if (cacheKey && runEnrichmentCache.has(cacheKey)) {
+    return runEnrichmentCache.get(cacheKey);
+  }
+  const result = { historyEntry: null, embedded: null, fileInfo: null };
+  if (typeof fetchApi !== "function") return result;
+
+  if (record?.id) {
+    try {
+      const metaRes = await fetchApi(
+        `/zf-prompt-palette/api/v1/generations/${encodeURIComponent(record.id)}/metadata`,
+        signal ? { signal } : undefined
+      );
+      if (metaRes?.ok) {
+        const data = await metaRes.json();
+        if (data && typeof data === "object") {
+          if (data.history_entry && typeof data.history_entry === "object") {
+            result.historyEntry = data.history_entry;
+          }
+          if (data.embedded && typeof data.embedded === "object" && Object.keys(data.embedded).length) {
+            result.embedded = data.embedded;
+          }
+          if (data.file_info && typeof data.file_info === "object") {
+            result.fileInfo = data.file_info;
+          }
+        }
+      }
+    } catch {
+      /* Server-side metadata endpoint is optional; fall back to /history and PNG chunks. */
+    }
+  }
+
+  if (!result.historyEntry && record?.prompt_id) {
+    try {
+      const res = await fetchApi(`/history/${encodeURIComponent(record.prompt_id)}`, signal ? { signal } : undefined);
+      if (res?.ok) {
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          result.historyEntry = data[record.prompt_id] || (Array.isArray(data.prompt) ? data : null);
+        }
+      }
+    } catch {
+      /* ComfyUI history endpoint is optional enrichment; fallback to record or image chunks. */
+    }
+  }
+
+  const hasGraph = Array.isArray(result.historyEntry?.prompt) && result.historyEntry.prompt[2];
+  const histExtra = Array.isArray(result.historyEntry?.prompt) ? result.historyEntry.prompt[3]?.extra_pnginfo : null;
+  const histOutputs = result.historyEntry?.outputs;
+  const hasHistoryPalette = Boolean(
+    histExtra?.prompt_palette || histExtra?.prompt_palette_metadata
+    || (histOutputs && typeof histOutputs === "object" && Object.values(histOutputs).some(o => o && typeof o === "object" && o.prompt_palette))
+  );
+
+  if (!result.embedded && (!hasGraph || !hasHistoryPalette) && !record?.missing && record?.image?.filename && /\.png$/i.test(record.image.filename)) {
+    try {
+      const viewUrl = `/view?${new URLSearchParams(record.image)}`;
+      const res = await fetchApi(viewUrl, {
+        ...(signal ? { signal } : {}),
+        headers: { Range: "bytes=0-524287" },
+      });
+      if (res?.ok) {
+        const buf = await res.arrayBuffer();
+        let chunks = parsePngTextChunks(buf);
+        // Retry once without a tight range if a large workflow pushed prompt_palette or prompt past 512 KiB.
+        if (chunks.__truncated && (!chunks.prompt_palette || !chunks.prompt)) {
+          const fullRes = await fetchApi(viewUrl, signal ? { signal } : undefined);
+          if (fullRes?.ok) {
+            chunks = parsePngTextChunks(await fullRes.arrayBuffer());
+          }
+        }
+        if (Object.keys(chunks).length) result.embedded = chunks;
+      }
+    } catch {
+      /* Embedded PNG chunk enrichment is best-effort. */
+    }
+  }
+
+  if (cacheKey && (result.historyEntry || result.embedded || result.fileInfo)) {
+    rememberEnrichmentBounded(cacheKey, result, 128);
+  }
+  return result;
 }
 
 export function formatSamplerScheduler(meta) {
@@ -991,37 +1585,132 @@ export function formatParametersSummary(meta) {
   return meta.parameterEntries.map(entry => `${entry.label}: ${entry.value}`).join(", ");
 }
 
+export function formatLoraList(loras, style = "tags") {
+  if (!Array.isArray(loras) || !loras.length) return "";
+  if (style === "names") {
+    return loras.map(l => l.filename || l.name).join("\n");
+  }
+  const tags = loras.map(l => {
+    const sm = Number.isFinite(l.modelStrength) ? l.modelStrength : 1;
+    const sc = Number.isFinite(l.clipStrength) ? l.clipStrength : sm;
+    return `<lora:${l.name}:${sm}${sc !== sm ? `:${sc}` : ""}>`;
+  });
+  if (style === "dock") {
+    return `# --- LoRAs ---\n${tags.join("\n")}`;
+  }
+  return tags.join(" ");
+}
+
+export function formatA1111Parameters(meta) {
+  if (!meta) return "";
+  const lines = [];
+  let pos = String(meta.resolvedPositive || meta.authoredPositive || "").trim();
+  const posLoras = (meta.loras || []).filter(l => l.source !== "negative" && l.status !== "disabled" && l.status !== "stripped");
+  if (posLoras.length) {
+    const missingTags = posLoras
+      .map(l => {
+        const sm = Number.isFinite(l.modelStrength) ? l.modelStrength : 1;
+        const sc = Number.isFinite(l.clipStrength) ? l.clipStrength : sm;
+        const tag = `<lora:${l.name}:${sm}${sc !== sm ? `:${sc}` : ""}>`;
+        return pos.includes(`<lora:${l.name}`) ? "" : tag;
+      })
+      .filter(Boolean);
+    if (missingTags.length) {
+      pos = pos ? `${pos} ${missingTags.join(" ")}` : missingTags.join(" ");
+    }
+  }
+  if (pos) lines.push(pos);
+  const neg = String(meta.resolvedNegative || meta.authoredNegative || "").trim();
+  if (neg) lines.push(`Negative prompt: ${neg}`);
+
+  const fields = [];
+  if (meta.steps != null) fields.push(`Steps: ${meta.steps}`);
+  if (meta.sampler) fields.push(`Sampler: ${meta.sampler}`);
+  if (meta.scheduler) fields.push(`Schedule type: ${meta.scheduler}`);
+  if (meta.cfg != null) fields.push(`CFG scale: ${meta.cfg}`);
+  else if (meta.guidance != null) fields.push(`CFG scale: ${meta.guidance}`);
+  if (meta.seed != null) fields.push(`Seed: ${meta.seed}`);
+  if (meta.width && meta.height) fields.push(`Size: ${meta.width}x${meta.height}`);
+  if (meta.model) fields.push(`Model: ${String(meta.model).split(/[\\/]/).pop().replace(/\.[^.]+$/, "")}`);
+  if (meta.denoise != null) fields.push(`Denoising strength: ${meta.denoise}`);
+  const clipSkip = meta.additionalParameterEntries?.find(e => e.key === "clip_skip");
+  if (clipSkip) fields.push(`Clip skip: ${clipSkip.value}`);
+  if (fields.length) lines.push(fields.join(", "));
+  return lines.join("\n");
+}
+
+export function formatMarkdownSummary(meta) {
+  if (!meta) return "";
+  const lines = [`# ${meta.filename || "Generation"}`];
+  if (meta.completedAt) lines.push(`- **Generated:** ${new Date(meta.completedAt).toISOString()}`);
+  lines.push(`- **Attribution:** ${meta.provenance === "verified" ? "Verified Prompt Palette" : "Run-associated"}`);
+  if (meta.resolvedPositive || meta.authoredPositive) {
+    lines.push("", "## Positive Prompt", "```", meta.resolvedPositive || meta.authoredPositive, "```");
+  }
+  if (meta.authoredPositive && meta.resolvedPositive && meta.authoredPositive !== meta.resolvedPositive) {
+    lines.push("", "## Original Raw Positive", "```", meta.authoredPositive, "```");
+  }
+  if (meta.resolvedNegative || meta.authoredNegative) {
+    lines.push("", "## Negative Prompt", "```", meta.resolvedNegative || meta.authoredNegative, "```");
+  }
+  if (meta.authoredNegative && meta.resolvedNegative && meta.authoredNegative !== meta.resolvedNegative) {
+    lines.push("", "## Original Raw Negative", "```", meta.authoredNegative, "```");
+  }
+  if (meta.loras?.length) {
+    lines.push("", "## LoRAs");
+    for (const l of meta.loras) {
+      const str = l.modelStrength === l.clipStrength ? `${l.modelStrength}` : `model ${l.modelStrength} / clip ${l.clipStrength}`;
+      lines.push(`- \`${l.filename || l.name}\` (${str}, ${l.status}${l.spatial ? ", spatial" : ""})`);
+    }
+  }
+  if (meta.parameterEntries?.length) {
+    lines.push("", "## Parameters", "| Parameter | Value |", "| --- | --- |");
+    for (const p of meta.parameterEntries) {
+      lines.push(`| ${p.label} | ${String(p.value).replace(/\|/g, "\\|")} |`);
+    }
+  }
+  if (meta.wildcardsUsed?.length) {
+    lines.push("", "## Wildcards", meta.wildcardsUsed.map(w => `- \`__${w}__\``).join("\n"));
+  }
+  return lines.join("\n");
+}
+
 export function formatCompletePromptInfo(meta) {
   if (!meta) return "";
   const sections = [];
   if (meta.resolvedPositive) {
-    sections.push(meta.resolvedPositive);
+    sections.push(`Final resolved positive:\n${meta.resolvedPositive}`);
   } else if (meta.authoredPositive) {
-    sections.push(`Raw positive input: ${meta.authoredPositive}`);
+    sections.push(`Original positive input:\n${meta.authoredPositive}`);
+  }
+  if (meta.encodedPositive && meta.encodedPositive !== meta.resolvedPositive) {
+    sections.push(`Encoded CLIP text:\n${meta.encodedPositive}`);
   }
   if (meta.authoredPositive && meta.resolvedPositive && meta.authoredPositive !== meta.resolvedPositive) {
-    sections.push(`Raw positive input: ${meta.authoredPositive}`);
+    sections.push(`Original positive input:\n${meta.authoredPositive}`);
   }
   if (meta.resolvedNegative) {
-    sections.push(`Negative prompt: ${meta.resolvedNegative}`);
+    sections.push(`Negative prompt:\n${meta.resolvedNegative}`);
   } else if (meta.authoredNegative) {
-    sections.push(`Raw negative input: ${meta.authoredNegative}`);
+    sections.push(`Original negative input:\n${meta.authoredNegative}`);
   }
   if (meta.authoredNegative && meta.resolvedNegative && meta.authoredNegative !== meta.resolvedNegative) {
-    sections.push(`Raw negative input: ${meta.authoredNegative}`);
+    sections.push(`Original negative input:\n${meta.authoredNegative}`);
   }
   if (meta.loras?.length) {
-    const loraText = meta.loras.map(l => `<lora:${l.name}:${l.modelStrength}${l.clipStrength !== l.modelStrength ? `:${l.clipStrength}` : ""}>`).join(" ");
-    sections.push(`LoRAs: ${loraText}`);
+    sections.push(`LoRAs: ${formatLoraList(meta.loras, "tags")}`);
   }
   if (meta.wildcardsUsed?.length) {
     sections.push(`Wildcards: ${meta.wildcardsUsed.join(", ")}`);
   }
+  if (meta.variableEntries?.length) {
+    sections.push(`Variables: ${meta.variableEntries.map(v => `${v.name}=${v.value}`).join(", ")}`);
+  }
   const paramSummary = formatParametersSummary(meta);
   if (paramSummary) {
-    sections.push(paramSummary);
+    sections.push(`Parameters: ${paramSummary}`);
   }
-  return sections.join("\n");
+  return sections.join("\n\n");
 }
 
 export function serializeWorkflowComponent(component) {

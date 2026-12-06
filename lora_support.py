@@ -396,6 +396,89 @@ def resolve_name(name, names):
     return None, "ambiguous" if matches else "missing"
 
 
+_CLIP_ONLY_KEY_RE = re.compile(
+    r"(?:^|\.)(?:lora_te\d*|text_encoder\d*|cond_stage_model|clip_[lg]|t5xxl|te\d+)(?:[._]|$)",
+    re.IGNORECASE,
+)
+
+
+def _convert_lora_copy(lora_data):
+    """Return a shallow copy of `lora_data`, optionally normalized via `comfy.lora_convert`."""
+    copied = dict(lora_data or {})
+    try:
+        import comfy.lora_convert as lora_convert
+        if hasattr(lora_convert, "convert_lora"):
+            return lora_convert.convert_lora(copied)
+    except Exception:
+        pass
+    return copied
+
+
+def lora_has_clip_keys(clip, lora_data):
+    """Return False when a LoRA demonstrably contains zero keys matching `clip`."""
+    if clip is None or not lora_data:
+        return False
+    try:
+        import comfy.lora as comfy_lora
+    except Exception:
+        return True
+    cond_stage = getattr(clip, "cond_stage_model", None)
+    if cond_stage is None or not hasattr(comfy_lora, "model_lora_keys_clip"):
+        return True
+    try:
+        clip_key_map = comfy_lora.model_lora_keys_clip(cond_stage, {})
+    except Exception:
+        return True
+    if not clip_key_map:
+        return True
+    converted = _convert_lora_copy(lora_data)
+    for key in converted.keys():
+        if not isinstance(key, str):
+            continue
+        if key in clip_key_map:
+            return True
+        # Check common LoRA suffixes stripped to module prefix
+        for suffix in (
+            ".lora_up.weight", ".lora_down.weight", ".lora_A.weight", ".lora_B.weight",
+            ".lora_linear_layer.up.weight", ".lora_linear_layer.down.weight",
+            ".hada_w1_a", ".hada_w1_b", ".lokr_w1", ".lokr_w2", ".alpha", ".diff", ".diff_b", ".weight",
+        ):
+            if key.endswith(suffix):
+                prefix = key[:-len(suffix)]
+                if prefix in clip_key_map or f"{prefix}.weight" in clip_key_map:
+                    return True
+                break
+        if _CLIP_ONLY_KEY_RE.search(key):
+            return True
+    return False
+
+
+def filter_lora_for_targets(lora_data, model, clip):
+    """Return a fresh shallow copy of `lora_data` scoped to connected targets.
+
+    - Always copies `lora_data` so `comfy.lora_convert` / `comfy.lora.load_lora` can never mutate
+      a shared cached tensor dict in place across stacked LoRA calls.
+    - When both `model` and `clip` are provided, returns the full copy so ComfyUI builds the
+      complete UNet/DiT + CLIP key map with zero spurious `lora key not loaded` warnings.
+    - When only one target is connected, strips keys belonging strictly to the unconnected side
+      (falling back to the full copy if stripping would drop every key).
+    """
+    copied = dict(lora_data or {})
+    if not copied or (model is not None and clip is not None):
+        return copied
+    if model is not None and clip is None:
+        kept = {k: v for k, v in copied.items() if not (isinstance(k, str) and _CLIP_ONLY_KEY_RE.search(k))}
+        return kept if kept else copied
+    if clip is not None and model is None:
+        kept = {k: v for k, v in copied.items() if isinstance(k, str) and _CLIP_ONLY_KEY_RE.search(k)}
+        if kept:
+            return kept
+        if not lora_has_clip_keys(clip, copied):
+            return {}
+        return copied
+    return copied
+
+
 def apply(model, clip, records, cache=None, mode="auto"):
     cache = {} if cache is None else cache
     names = None
@@ -438,8 +521,10 @@ def apply(model, clip, records, cache=None, mode="auto"):
                 cache.pop(next(iter(cache)))
             cache[path] = (data, metadata)
         data, metadata = cache[path]
-        kwargs = {"lora_metadata": metadata} if "lora_metadata" in inspect.signature(loader).parameters else {}
-        model, clip = loader(model, clip, data, sm, sc, **kwargs)
+        payload = filter_lora_for_targets(data, model, clip)
+        if payload:
+            kwargs = {"lora_metadata": metadata} if "lora_metadata" in inspect.signature(loader).parameters else {}
+            model, clip = loader(model, clip, payload, sm, sc, **kwargs)
         record.update(status="loaded", filename=filename)
     return model, clip
 

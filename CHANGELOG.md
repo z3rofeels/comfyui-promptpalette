@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.1.2 — Studios, Spatial LoRA Routing & Interactive Controls
+
+### Unified LoraPal Studio
+
+- Rebuild **LoraPal** into a unified 3-pane workspace shared across the floating sidecar (`940×680` default up to `1440×1040`) and the ComfyUI sidebar **LoRAs** tab (adaptive compact mode `< 720px` with top workspace tabs and a slide-over Folder Tree drawer).
+- Enforce clear 4-action separation: **Browsing** (`Arrow*`/`PageUp`/`PageDown` + hover actions), **Selecting/Inspecting** (plain click focuses the persistent contextual **Inspector**; `Space`/checkbox/`Ctrl`/`Shift+Click` toggles **Batch Selection**), **Activating** (`+ Add`/`✓ Active`/Swap + live Undo recovery bar), and **Auditioning** (dedicated **Audition** tab with Model/CLIP sliders, link/split, presets, visual sweep step builder, and multi-LoRA comparison).
+- Add a collapsible **Nav Rail** with Smart Views (`All`, `Active`, `Favorites`, `Fave Folders`, `Has Triggers`, `Similar Names`, `Missing Preview`), auto-discovered **Base Model** facets, pinned **Favorite Folders**, and a hierarchical **Folder Tree**; plus a pro **Deck** mixer supporting `↑`/`↓` LoRA reordering, spatial MOSS box LoRAs, and integrated Saved LoRA Sets.
+
+### MOSS Spatial Layout & Painting Studio + Regional LoRA Refiner
+
+- Add the dual-mode **MOSS Spatial Layout & Painting Studio** sidecar with `rect`, `brush`, `lasso`, and `polygon` painting tools, 12-pigment palette with perceptual color naming, `subtle`/`normal`/`focal` emphasis, **Split Sweeps** multi-box decomposition, X-Ray preview, exact `abs_centralized` `yxyx` coordinate math, offline natural-language layout parsing, and bidirectional MOSS / ComfyUI SFT JSON sync.
+- Add **Zero-Bleed Spatial LoRA Routing** with inline `@lora` bounding-box assignment, `Strict` / `Natural` / `Soft` feather presets, and two isolation modes: **Hooks (1-Pass)** via native ComfyUI `comfy.hooks` with core-exclusive anti-bleed masks and optional `Start %` / `End %` / `Pose First` hook timing, or **Multi-Pass** deferral.
+- Add the **Regional LoRA Refiner (Multi-Pass)** node (`PromptPaletteRegionalRefiner`) and the bundled [`prompt_palette_moss_sft_multipass_characters.json`](workflows/prompt_palette_moss_sft_multipass_characters.json) workflow to sequentially refine each bounding-box character/region with a feathered latent `noise_mask` (or external YOLO/SAM `region_masks`) at `0.45–0.65` denoise with only that single LoRA loaded.
+
+### Library Studio & Related Tags Studio
+
+- Add opt-in **Library Studio** (`libraryStudioAutocomplete` or the `Studio` switch in `__` wildcard autocomplete): a two-pane wildcard picker with a color-coded hierarchical folder tree, **Chips** / **Gallery** grid views, `A–Z` / `Lines ↓` / `In prompt` sorting, Mode & Weight composer bar, whole-folder `+ Pool **/*` glob insertion, inline searchable **Peek** Line Explorer (exact line insert, `{a|b}` choice builder, `🎲 Bake` roll), and `+ Stack` / `Shift+Click` multi-pick session bar.
+- Add **Related Tags & Tag Expansion Studio** (`Alt+R` or right-click → **Related Tags…**): offline Booru tag expansion backed by `62` curated strictly-SFW semantic tag groups across `10` color-coded **Prompt Explorer** domains, with glowing per-facet chip indicators, live `✓` in-prompt badges, cross-tree filter, session stack dock, and `Shift+Click` swap.
+
+### Interactive Recipe Parameters (`$param`) & Multi-Encoder Token Budgets
+
+- Add **Interactive Recipe Parameters** (`prompt_palette_params_v1`): declare **Select**, **Number slider**, **Toggle**, and **Text** controls directly on a node (zero-height when empty, with `${var}` quick-promote pills), synced automatically to backend execution, live preview, and Quick Slots `A–D`.
+- Add **Multi-Encoder Token Budget** profiles (`auto`, CLIP-L `75t` chunked, plus unchunked T5, Qwen, MOSS, and Anima budgets) in Prompt Inspector and the Status Bar.
+
+### Generation Inspector, LabelPal, ResPal & Universal Wildcards
+
+- Upgrade **Generation Inspector** (sidebar flyout and node modal) with **Prev/Next** (`Alt+←`/`Alt+→`), **Wide** toggle, **Expand/Collapse all**, sticky jump bar, **Prompts & Expansion** switcher (`All` / `Final` / `Original` / `Diff`) with inline `<ins>`/`<del>` diffs, default-open rich LoRA cards (`Copy Dock` / `Copy names` / `Add to Prompt`), **A1111 / Full info / Markdown / Workflow / `.json`** exporters, inline **Notes & Tags** editor, and **Structured JSON / API Prompt / Embedded Chunks** inspection.
+- Expand **LabelPal** to **8 themes** (`Card`, torn-edge `Washi Tape`, dog-ear `Sticky`, capsule `Pill`, swallowtail `Bookmark`, `Banner`, `Minimal`, and frameless `Text`), **any-color picker + `#HEX` input**, **horizontal/vertical spine labels**, icons, text alignment, interactive `- [ ]`/`- [x]` checklists, click-to-copy `` `code` `` chips, **Bookmark Navigator** (`Alt+Click` canvas jump), and right-click Copy/Paste Style.
+- Upgrade **ResPal** with true-to-shape SVG aspect tiles, a scaling hero SVG canvas preview with rule-of-thirds and scene glyph, **Portrait / Square / Landscape** segmented orientation control + rotating Swap, `0.25–4 MP` ladder with `√MP` bars and `★` sweet-spot cues, and keyboard arrow navigation.
+- Include the standalone **Universal Wildcard Library** (`wildcards/`: `136` strictly-SFW `.txt`/`.yaml` files with `4,305` entries across `scene/`, `lighting/`, `prompting/`, and `characters/`).
+
 ## 2.1.1 — Prompting Ergonomics, Hygiene & Discoverability
 
 ### Prompt Doctor & 1-Click Hygiene

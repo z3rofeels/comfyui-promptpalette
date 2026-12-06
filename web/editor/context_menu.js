@@ -4,13 +4,17 @@ import { escapeHtml } from "./text_utils.js";
 import { isComfyQueueShortcut } from "../editor_shortcuts.js";
 import { copyPromptPaletteThemeScope, svgIcon } from "../prompt_palette_shared.js";
 import { runTextareaEditCommand, openInjectMenuAtPoint, closeInjectMenu, injectState } from "./injector.js";
-import { closeAcMenu } from "./autocomplete.js";
+import { closeAcMenu, getCaretCoords, suppressNextAutocompleteInput } from "./autocomplete.js";
+import { openOrUpdateLibraryStudio } from "./library_studio.js";
 import { editorOffsetAtPoint } from "./editor_hover.js";
 import { notify } from "./notifications.js";
 import { openPromptTools, closePromptToolsFor, canBuildPromptRules } from "./prompt_tools_panel.js";
 import { loadTheme } from "./preferences.js";
 import { findQuickSwapTokenAt, openTokenQuickSwap, closeTokenQuickSwap, attachTokenQuickSwap } from "./token_quick_swap.js";
+import { findBooruTagTokenAt } from "./related_tags_model.js";
+import { attachRelatedTags, openRelatedTags, closeRelatedTags, relatedTagsSettings } from "./related_tags.js";
 import { openPromptHygieneModal, closePromptHygieneModal } from "./prompt_hygiene.js";
+import { looksLikeMossLayoutJson } from "./moss_layout_engine.js";
 
 let ctxMenu = null;
 let ctxMenuOpen = false;
@@ -180,6 +184,7 @@ function closeCtxMenu() {
 export function cleanupContextMenu() {
   closeCtxMenu();
   closeTokenQuickSwap({ restoreFocus: false });
+  closeRelatedTags({ restoreFocus: false });
   closePromptHygieneModal();
   document.removeEventListener("mousedown", handleContextDocumentMouseDown);
   document.removeEventListener("contextmenu", handleContextDocumentMouseDown);
@@ -237,6 +242,7 @@ export function attachEditorContextMenu(editor, {
 } = {}) {
   editor.__ppPromptTools = promptTools;
   const cleanupQuickSwap = attachTokenQuickSwap(editor, { applyEdit: promptTools.apply });
+  const cleanupRelatedTags = attachRelatedTags(editor, { applyEdit: promptTools.apply });
   const originalTitle = editor.getAttribute("title");
   editor.title = [originalTitle, "Right-click: Prompt Palette actions and wildcard modes. Alt/Option + Click: peek or swap wildcard/choice token. Alt/Option + right-click: spelling and browser editing."].filter(Boolean).join("\n");
   const onContextMenu = event => {
@@ -278,10 +284,13 @@ export function attachEditorContextMenu(editor, {
         return;
       }
     }
-    handle(); closeInjectMenu(); closeTokenQuickSwap({ restoreFocus: false });
+    handle(); closeInjectMenu(); closeTokenQuickSwap({ restoreFocus: false }); closeRelatedTags({ restoreFocus: false });
     const action = (label, fn, meta = {}) => ({ ...meta, label, onSelect: () => { if (restore()) return fn(); } });
-    const swapTarget = editable ? findQuickSwapTokenAt(editor.value, pointerOffset >= 0 ? pointerOffset : snapshot.start) : null;
+    const contextOffset = pointerOffset >= 0 ? pointerOffset : snapshot.start;
+    const swapTarget = editable ? findQuickSwapTokenAt(editor.value, contextOffset) : null;
+    const relatedTarget = editable && relatedTagsSettings().enabled ? findBooruTagTokenAt(editor.value, contextOffset) : null;
     const actions = [
+      ...(relatedTarget ? [action("Related Tags\u2026", () => openRelatedTags(editor, { offset: relatedTarget.innerStart, anchorPoint: { x: event.clientX, y: event.clientY + 6 }, applyEdit: promptTools.apply, passive: false, explicit: true }), { icon: "sparkles", hint: "Alt+R", group: "swap" })] : []),
       ...(swapTarget ? [action("Peek / swap token\u2026", () => openTokenQuickSwap(editor, { offset: swapTarget.start, anchorPoint: { x: event.clientX, y: event.clientY }, applyEdit: promptTools.apply }), { icon: "dice", hint: "Alt+Click", group: "swap" })] : []),
       ...(selected ? [action("Cut", () => runTextareaEditCommand(editor, render, "cut"), { disabled: !editable, icon: "cut", hint: "Ctrl+X", group: "edit" }), action("Copy", () => runTextareaEditCommand(editor, render, "copy"), { icon: "copy", hint: "Ctrl+C", group: "edit" })] : []),
       action("Paste", () => runTextareaEditCommand(editor, render, "paste"), { disabled: !editable, icon: "paste", hint: "Ctrl+V", group: "edit" }),
@@ -298,6 +307,21 @@ export function attachEditorContextMenu(editor, {
       for (const extra of selectionActions(snapshot)) actions.push(action(extra.label, extra.onSelect, { icon: extra.icon || "branch", group: "selection" }));
     }
     if (editable && syntaxAction && syntaxEnabled()) actions.push(action("Insert syntax\u2026", () => syntaxAction(event, snapshot), { icon: "bolt", group: "tools" }));
+    if (editable) {
+      actions.push(action("Browse Library Studio\u2026", () => {
+        const pos = snapshot.end ?? snapshot.start ?? 0;
+        openOrUpdateLibraryStudio(
+          editor,
+          { kind: "insert", query: "", modifier: "", start: pos, end: pos, anchor: pos },
+          {
+            getCaretCoords,
+            suppressNextInput: suppressNextAutocompleteInput,
+            anchorPoint: { x: event.clientX, y: event.clientY + 6 },
+            explicit: true,
+          },
+        );
+      }, { icon: "grid", group: "tools" }));
+    }
     if (editable && syntaxEnabled() && canBuildPromptRules(editor)) actions.push(action("Build choices & rules\u2026", () => openPromptTools(editor), { icon: "recipe", group: "tools" }));
     if (editable && syntaxEnabled() && canBuildPromptRules(editor)) actions.push(action(lora ? "Edit / swap LoRA…" : "Browse LoRAs…", () => openPromptTools(editor, { tab: "loras", range: lora || snapshot }), { icon: "gallery", group: lora ? "lora" : "tools" }));
     if (editable && lora && syntaxEnabled() && canBuildPromptRules(editor)) {
@@ -324,6 +348,11 @@ export function attachEditorContextMenu(editor, {
         import("./style_selector.js").then(({ openStyleSelector }) => openStyleSelector(editor));
       }, { icon: "palette", group: "tools" }));
     }
+    if (loadTheme().mossLayoutEnabled === true || looksLikeMossLayoutJson(snapshot.source)) {
+      actions.push(action("Open MOSS Spatial Layout Studio\u2026", () => {
+        import("./moss_layout_studio.js").then(({ openMossLayoutStudio }) => openMossLayoutStudio(editor));
+      }, { icon: "grid", group: "tools" }));
+    }
     const groupOrder = lora ? ["swap", "lora", "lora-strength", "lora-vary", "edit", "selection", "source", "hygiene", "tools"] : ["swap", "edit", "selection", "source", "hygiene", "tools"];
     actions.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group));
     openCtxMenu(event.clientX, event.clientY, actions);
@@ -340,6 +369,7 @@ export function attachEditorContextMenu(editor, {
   editor.addEventListener("keydown", onKeydown);
   return () => {
     cleanupQuickSwap();
+    cleanupRelatedTags();
     closePromptToolsFor(editor);
     delete editor.__ppPromptTools;
     if (originalTitle === null) editor.removeAttribute("title"); else editor.setAttribute("title", originalTitle);

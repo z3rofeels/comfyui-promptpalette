@@ -97,6 +97,13 @@ def read_runtime(value, text=None, has_field_io=False):
                 referenced.add(ident)
             elif segment.get('type') != 'static' or not isinstance(segment.get('text'), str) or len(segment['text']) > 1_000_000: raise ValueError('Invalid layout text.')
         if not ids.issubset(referenced): raise ValueError('Missing layout field.')
+    raw_vars = value.get('variables')
+    if raw_vars is not None:
+        if not isinstance(raw_vars, dict) or len(raw_vars) > 64:
+            raise ValueError('Invalid workspace variables.')
+        for k, v in raw_vars.items():
+            if not isinstance(k, str) or len(k) > 128 or (v is not None and len(str(v)) > 2000):
+                raise ValueError('Invalid workspace variable entry.')
     lookup = {f['id']: f for f in value['fields']}
     visiting, visited = set(), set()
     def visit(ident):
@@ -109,6 +116,39 @@ def read_runtime(value, text=None, has_field_io=False):
         visiting.remove(ident); visited.add(ident)
     for ident in ids: visit(ident)
     return value
+
+
+def read_runtime_variables(value):
+    """Extract optional recipe parameter variables from a workspace_runtime JSON/dict payload."""
+    if not value:
+        return {}
+    data = value
+    if isinstance(value, str):
+        if len(value) > 4_000_000:
+            raise ValueError('Workspace generation data is too large.')
+        try:
+            data = json.loads(value)
+        except Exception:
+            return {}
+    if not isinstance(data, dict):
+        return {}
+    raw_vars = data.get('variables')
+    if not isinstance(raw_vars, dict):
+        return {}
+    if len(raw_vars) > 64:
+        raise ValueError('Invalid workspace variables.')
+    parsed = WildcardResolver.parse_variables_input(raw_vars)
+    return {k: v[:2000] for k, v in parsed.items()}
+
+
+def merge_variables(base_vars, override_vars):
+    """Merge base recipe/runtime variables with explicit upstream overrides (override wins)."""
+    merged = {}
+    if base_vars:
+        merged.update(WildcardResolver.parse_variables_input(base_vars))
+    if override_vars:
+        merged.update(WildcardResolver.parse_variables_input(override_vars))
+    return merged
 
 
 def active_runtime(value, text=None, has_field_io=False):
@@ -250,6 +290,22 @@ class WorkspaceGeneration:
             if not self.preview:
                 self.held.move_to_end(key)
                 while len(self.held) > _MAX_HELD: self.held.popitem(last=False)
+        if not self.preview and isinstance(chosen, str):
+            if match and choices and len(choices) > 1 and method != 'syntax' and field.get('state') != 'lock':
+                self.branch_selections.append({
+                    'kind': 'brace',
+                    'raw': source.strip(),
+                    'chosen': chosen,
+                    'chosen_options': [chosen],
+                    'options': list(choices[:64]),
+                })
+            elif wildcard and choices and method != 'syntax' and field.get('state') != 'lock':
+                self.branch_selections.append({
+                    'kind': 'wildcard',
+                    'name': wildcard[2],
+                    'mode': wildcard[1] or '',
+                    'chosen': chosen[:2000],
+                })
         return chosen
 
     def _project(self, channel, values):

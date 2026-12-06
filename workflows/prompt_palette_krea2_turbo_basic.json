@@ -1,17 +1,17 @@
 {
-  "last_node_id": 13,
+  "last_node_id": 16,
   "last_link_id": 10,
   "nodes": [
     {
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
         390,
-        110
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        238
       ],
       "size": [
         390,
-        130
+        128
       ],
       "flags": {},
       "order": 1,
@@ -77,12 +77,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        416
       ],
       "size": [
         390,
-        90
+        88
       ],
       "flags": {},
       "order": 2,
@@ -111,12 +111,12 @@
       "id": 4,
       "type": "PromptPaletteEditor",
       "pos": [
-        480,
-        60
+        518,
+        80
       ],
       "size": [
-        540,
-        520
+        880,
+        636
       ],
       "flags": {},
       "order": 3,
@@ -432,7 +432,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Neptune"
       },
       "widgets_values": [
         "Full-body editorial photograph of a handsome man, in a tailored charcoal coat over a crisp ivory knit, walking across a sunlit stone courtyard with warm architectural shadows, natural late-afternoon golden light with subtle rim highlights, 50mm lens, f/2.8, natural shallow depth of field, authentic skin texture, refined editorial color grading",
@@ -440,8 +441,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette · Krea 2 Editorial Prompt",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#3ca8ff",
+      "bgcolor": "#071b3a",
       "widgets_values_named": {
         "text": "Full-body editorial photograph of a handsome man, in a tailored charcoal coat over a crisp ivory knit, walking across a sunlit stone courtyard with warm architectural shadows, natural late-afternoon golden light with subtle rim highlights, 50mm lens, f/2.8, natural shallow depth of field, authentic skin texture, refined editorial color grading",
         "seed": 0,
@@ -455,12 +456,12 @@
       "id": 5,
       "type": "ConditioningZeroOut",
       "pos": [
-        1110,
-        60
+        1498,
+        80
       ],
       "size": [
-        310,
-        90
+        380,
+        88
       ],
       "flags": {},
       "order": 4,
@@ -493,12 +494,12 @@
       "id": 6,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1110,
-        220
+        1498,
+        216
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 5,
@@ -543,7 +544,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -558,12 +559,12 @@
       "id": 7,
       "type": "KSampler",
       "pos": [
-        1510,
-        150
+        518,
+        870
       ],
       "size": [
-        340,
-        310
+        380,
+        340
       ],
       "flags": {},
       "order": 6,
@@ -619,12 +620,12 @@
       "id": 8,
       "type": "VAEDecode",
       "pos": [
-        1940,
-        60
+        998,
+        870
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 7,
@@ -662,12 +663,12 @@
       "id": 9,
       "type": "SaveImage",
       "pos": [
-        1940,
-        220
+        1378,
+        870
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 8,
@@ -702,43 +703,55 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1162,
+        112
       ],
       "flags": {},
       "order": 9,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#381d20",
-      "bgcolor": "#1c1416",
+      "color": "transparent",
+      "bgcolor": "transparent",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "KREA 2 TURBO · Fast 8-Step Editorial Photography",
           "note": "1024 × 1024 · 8 steps · CFG 1.0 · Euler / Simple — Rapid natural-prose iteration with zero negative overhead.",
-          "color_preset": "cherry",
-          "style_variant": "banner",
-          "text_size": "lg"
+          "color_preset": "custom",
+          "style_variant": "bookmark",
+          "text_size": "lg",
+          "custom_color": "#3b82f6",
+          "orientation": "horizontal",
+          "icon": "bolt",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "KREA 2 TURBO · Fast 8-Step Editorial Photography",
         "1024 × 1024 · 8 steps · CFG 1.0 · Euler / Simple — Rapid natural-prose iteration with zero negative overhead.",
-        "cherry",
-        "banner",
-        "lg"
+        "custom",
+        "bookmark",
+        "lg",
+        "#3b82f6",
+        "horizontal",
+        "bolt",
+        "left"
       ],
       "widgets_values_named": {
         "title": "KREA 2 TURBO · Fast 8-Step Editorial Photography",
         "note": "1024 × 1024 · 8 steps · CFG 1.0 · Euler / Simple — Rapid natural-prose iteration with zero negative overhead.",
-        "color_preset": "cherry",
-        "style_variant": "banner",
-        "text_size": "lg"
+        "color_preset": "custom",
+        "style_variant": "bookmark",
+        "text_size": "lg",
+        "custom_color": "#3b82f6",
+        "orientation": "horizontal",
+        "icon": "bolt",
+        "text_align": "left"
       }
     },
     {
@@ -746,44 +759,56 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        566
       ],
       "size": [
-        420,
-        370
+        446,
+        390
       ],
       "flags": {},
       "order": 10,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#381d20",
-      "bgcolor": "#1c1416",
+      "color": "#18182f",
+      "bgcolor": "#0c0c17",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "START HERE · Required Model Files",
-          "note": "1. `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n2. `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n3. `models/vae/qwen_image_vae.safetensors`\n\n- At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
-          "color_preset": "cherry",
+          "note": "- [ ] `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n- [ ] `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n- [ ] `models/vae/qwen_image_vae.safetensors`\n---\n> At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
+          "color_preset": "custom",
           "style_variant": "card",
-          "text_size": "md"
+          "text_size": "md",
+          "custom_color": "#2563eb",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "START HERE · Required Model Files",
-        "1. `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n2. `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n3. `models/vae/qwen_image_vae.safetensors`\n\n- At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
-        "cherry",
+        "- [ ] `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n- [ ] `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n- [ ] `models/vae/qwen_image_vae.safetensors`\n---\n> At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
+        "custom",
         "card",
-        "md"
+        "md",
+        "#2563eb",
+        "horizontal",
+        "layers",
+        "left"
       ],
       "widgets_values_named": {
         "title": "START HERE · Required Model Files",
-        "note": "1. `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n2. `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n3. `models/vae/qwen_image_vae.safetensors`\n\n- At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
-        "color_preset": "cherry",
+        "note": "- [ ] `models/diffusion_models/krea2_turbo_fp8_scaled.safetensors`\n- [ ] `models/text_encoders/qwen3vl_4b_fp8_scaled.safetensors` (CLIP type `krea2`)\n- [ ] `models/vae/qwen_image_vae.safetensors`\n---\n> At `CFG 1.0`, negative prompts are unused — **Zero-Out Negative** feeds a clean null tensor automatically.",
+        "color_preset": "custom",
         "style_variant": "card",
-        "text_size": "md"
+        "text_size": "md",
+        "custom_color": "#2563eb",
+        "orientation": "horizontal",
+        "icon": "layers",
+        "text_align": "left"
       }
     },
     {
@@ -791,56 +816,68 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        494
+        0,
+        980
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 11,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#382316",
-      "bgcolor": "#1c1613",
+      "color": "transparent",
+      "bgcolor": "transparent",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "EXPLORE · Krea 2 Starter Pack & Style Studio",
           "note": "- Browse **50 built-in Krea 2 templates** in the Starter Packs picker.\n- Want curated camera, film stock, and lighting mixes? Enable **Style Studio** in Prompt Palette **Settings**.",
-          "color_preset": "tangerine",
+          "color_preset": "custom",
           "style_variant": "sticky",
-          "text_size": "sm"
+          "text_size": "sm",
+          "custom_color": "#60a5fa",
+          "orientation": "horizontal",
+          "icon": "spark",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "EXPLORE · Krea 2 Starter Pack & Style Studio",
         "- Browse **50 built-in Krea 2 templates** in the Starter Packs picker.\n- Want curated camera, film stock, and lighting mixes? Enable **Style Studio** in Prompt Palette **Settings**.",
-        "tangerine",
+        "custom",
         "sticky",
-        "sm"
+        "sm",
+        "#60a5fa",
+        "horizontal",
+        "spark",
+        "left"
       ],
       "widgets_values_named": {
         "title": "EXPLORE · Krea 2 Starter Pack & Style Studio",
         "note": "- Browse **50 built-in Krea 2 templates** in the Starter Packs picker.\n- Want curated camera, film stock, and lighting mixes? Enable **Style Studio** in Prompt Palette **Settings**.",
-        "color_preset": "tangerine",
+        "color_preset": "custom",
         "style_variant": "sticky",
-        "text_size": "sm"
+        "text_size": "sm",
+        "custom_color": "#60a5fa",
+        "orientation": "horizontal",
+        "icon": "spark",
+        "text_align": "left"
       }
     },
     {
       "id": 13,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 12,
@@ -854,28 +891,208 @@
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
-          "title": "Prompt Palette: Krea 2 Turbo",
+          "version": 2,
+          "title": "Prompt Palette · KREA 2 TURBO",
           "note": "",
-          "color_preset": "cherry",
+          "color_preset": "custom",
           "style_variant": "text",
-          "text_size": "xl"
+          "text_size": "xl",
+          "custom_color": "#38bdf8",
+          "orientation": "horizontal",
+          "icon": "camera",
+          "text_align": "left"
         }
       },
       "widgets_values": [
-        "Prompt Palette: Krea 2 Turbo",
+        "Prompt Palette · KREA 2 TURBO",
         "",
-        "cherry",
+        "custom",
         "text",
-        "xl"
+        "xl",
+        "#38bdf8",
+        "horizontal",
+        "camera",
+        "left"
       ],
       "widgets_values_named": {
-        "title": "Prompt Palette: Krea 2 Turbo",
+        "title": "Prompt Palette · KREA 2 TURBO",
         "note": "",
-        "color_preset": "cherry",
+        "color_preset": "custom",
         "style_variant": "text",
-        "text_size": "xl"
+        "text_size": "xl",
+        "custom_color": "#38bdf8",
+        "orientation": "horizontal",
+        "icon": "camera",
+        "text_align": "left"
       }
+    },
+    {
+      "id": 14,
+      "type": "LabelPal",
+      "pos": [
+        -88,
+        0
+      ],
+      "size": [
+        64,
+        1290
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "KREA 2 · STUDIO BLUE · 8-STEP TURBO",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "tape",
+          "text_size": "md",
+          "custom_color": "#38bdf8",
+          "orientation": "vertical",
+          "icon": "camera",
+          "text_align": "center"
+        }
+      },
+      "widgets_values": [
+        "KREA 2 · STUDIO BLUE · 8-STEP TURBO",
+        "",
+        "custom",
+        "tape",
+        "md",
+        "#38bdf8",
+        "vertical",
+        "camera",
+        "center"
+      ],
+      "widgets_values_named": {
+        "title": "KREA 2 · STUDIO BLUE · 8-STEP TURBO",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "tape",
+        "text_size": "md",
+        "custom_color": "#38bdf8",
+        "orientation": "vertical",
+        "icon": "camera",
+        "text_align": "center"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 15,
+      "type": "LabelPal",
+      "pos": [
+        1186,
+        -142
+      ],
+      "size": [
+        350,
+        56
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "RECIPE · 8 Steps · CFG 1.0 · Euler",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "pill",
+          "text_size": "sm",
+          "custom_color": "#2563eb",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "RECIPE · 8 Steps · CFG 1.0 · Euler",
+        "",
+        "custom",
+        "pill",
+        "sm",
+        "#2563eb",
+        "horizontal",
+        "sliders",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "RECIPE · 8 Steps · CFG 1.0 · Euler",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "pill",
+        "text_size": "sm",
+        "custom_color": "#2563eb",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 16,
+      "type": "LabelPal",
+      "pos": [
+        1556,
+        -144
+      ],
+      "size": [
+        350,
+        60
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "OUTPUT · Krea 2 Editorial Render",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "bookmark",
+          "text_size": "sm",
+          "custom_color": "#38bdf8",
+          "orientation": "horizontal",
+          "icon": "rocket",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "OUTPUT · Krea 2 Editorial Render",
+        "",
+        "custom",
+        "bookmark",
+        "sm",
+        "#38bdf8",
+        "horizontal",
+        "rocket",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "OUTPUT · Krea 2 Editorial Render",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "bookmark",
+        "text_size": "sm",
+        "custom_color": "#38bdf8",
+        "orientation": "horizontal",
+        "icon": "rocket",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
     }
   ],
   "links": [
@@ -964,60 +1181,60 @@
     {
       "title": "1 · Load Models",
       "bounding": [
-        -24,
-        -18,
-        438,
-        574
+        0,
+        0,
+        446,
+        534
       ],
-      "color": "#263f52",
+      "color": "#1b3554",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        456,
-        -18,
-        588,
-        624
+        490,
+        0,
+        936,
+        746
       ],
-      "color": "#5c4324",
+      "color": "#1d3d66",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "3 · Null Negative & Canvas",
       "bounding": [
-        1086,
-        -18,
-        358,
-        414
+        1470,
+        0,
+        436,
+        746
       ],
-      "color": "#3e3359",
+      "color": "#1e4470",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "4 · 8-Step Turbo Sample",
       "bounding": [
-        1486,
-        72,
-        388,
-        414
+        490,
+        790,
+        436,
+        450
       ],
-      "color": "#24473d",
+      "color": "#19395e",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1916,
-        -18,
-        448,
-        684
+        970,
+        790,
+        936,
+        500
       ],
-      "color": "#383d47",
+      "color": "#172d4a",
       "font_size": 22,
       "flags": {}
     }
@@ -1025,10 +1242,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.74,
+      "scale": 0.64,
       "offset": [
-        560,
-        220
+        144,
+        254
       ]
     }
   },

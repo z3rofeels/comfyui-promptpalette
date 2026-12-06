@@ -1,0 +1,876 @@
+{
+  "version": 1,
+  "groups": {
+    "hair_color": {
+      "label": "Hair color",
+      "facet": "hair",
+      "exclusive": true,
+      "tags": [
+        "black_hair", "blonde_hair", "brown_hair", "blue_hair", "pink_hair",
+        "white_hair", "grey_hair", "purple_hair", "red_hair", "green_hair",
+        "orange_hair", "aqua_hair", "multicolored_hair", "two-tone_hair",
+        "streaked_hair", "gradient_hair", "split-color_hair", "colored_inner_hair"
+      ]
+    },
+    "hair_length": {
+      "label": "Hair length",
+      "facet": "hair",
+      "exclusive": true,
+      "tags": [
+        "long_hair", "short_hair", "very_long_hair", "medium_hair",
+        "absurdly_long_hair"
+      ]
+    },
+    "hair_texture": {
+      "label": "Hair texture & motion",
+      "facet": "hair",
+      "exclusive": false,
+      "tags": [
+        "wavy_hair", "straight_hair", "curly_hair", "messy_hair",
+        "floating_hair", "wet_hair", "spiked_hair", "fluffy_hair",
+        "hair_spread_out", "wind_lift", "shiny_skin"
+      ]
+    },
+    "hair_style": {
+      "label": "Hairstyles",
+      "facet": "hair",
+      "exclusive": false,
+      "tags": [
+        "ponytail", "twintails", "braid", "sidelocks", "ahoge", "hair_bun",
+        "double_bun", "side_ponytail", "high_ponytail", "low_ponytail",
+        "low_twintails", "short_twintails", "twin_braids", "single_braid",
+        "side_braid", "braided_ponytail", "braided_bun", "hime_cut",
+        "bob_cut", "pixie_cut", "drill_hair", "half_updo", "updo",
+        "ringlets", "hair_intakes", "hair_flaps", "antenna_hair",
+        "hair_over_shoulder", "hair_behind_ear"
+      ]
+    },
+    "hair_bangs": {
+      "label": "Bangs & framing",
+      "facet": "hair",
+      "exclusive": false,
+      "tags": [
+        "blunt_bangs", "parted_bangs", "swept_bangs", "crossed_bangs",
+        "long_bangs", "asymmetrical_bangs", "hair_between_eyes",
+        "hair_over_one_eye", "hair_over_eyes", "forehead"
+      ]
+    },
+    "hair_accessories": {
+      "label": "Hair accessories",
+      "facet": "hair",
+      "exclusive": false,
+      "tags": [
+        "hair_ornament", "hair_ribbon", "hair_bow", "hairband", "hairclip",
+        "hair_flower", "hair_bobbles", "hair_bell", "hair_rings",
+        "hair_tubes", "kanzashi", "scrunchie", "tiara", "crown"
+      ]
+    },
+    "eye_color": {
+      "label": "Eye color",
+      "facet": "eyes",
+      "exclusive": true,
+      "tags": [
+        "blue_eyes", "red_eyes", "purple_eyes", "green_eyes", "brown_eyes",
+        "yellow_eyes", "pink_eyes", "black_eyes", "grey_eyes", "orange_eyes",
+        "aqua_eyes", "multicolored_eyes", "heterochromia",
+        "gradient_eyes"
+      ]
+    },
+    "eye_details": {
+      "label": "Eye expression & detail",
+      "facet": "eyes",
+      "exclusive": false,
+      "tags": [
+        "sparkling_eyes", "glowing_eyes", "long_eyelashes", "half-closed_eyes",
+        "closed_eyes", "one_eye_closed", "narrowed_eyes", "wide-eyed",
+        "slit_pupils", "symbol-shaped_pupils", "bright_pupils", "ringed_eyes",
+        "empty_eyes", "tsurime", "tareme", "sanpaku", "eyeshadow", "eyeliner"
+      ]
+    },
+    "eyewear": {
+      "label": "Eyewear",
+      "facet": "eyes",
+      "exclusive": false,
+      "tags": [
+        "glasses", "round_eyewear", "semi-rimless_eyewear", "under-rim_eyewear",
+        "black-framed_eyewear", "red-framed_eyewear", "sunglasses",
+        "goggles", "goggles_on_head", "monocle", "eyepatch", "blindfold"
+      ]
+    },
+    "expr_positive": {
+      "label": "Happy & warm expressions",
+      "facet": "expression",
+      "exclusive": false,
+      "tags": [
+        "smile", "light_smile", "grin", "open_mouth", "laughing", "giggling",
+        "happy", "blush", "nose_blush", "closed_eyes", "one_eye_closed",
+        "smug", "smirk", "confident", "parted_lips", "fang", "tongue_out"
+      ]
+    },
+    "expr_shy": {
+      "label": "Shy & soft expressions",
+      "facet": "expression",
+      "exclusive": false,
+      "tags": [
+        "blush", "full-face_blush", "shy", "embarrassed", "flustered",
+        "pout", "nervous", "sweatdrop", "looking_away", "wavy_mouth",
+        "closed_mouth", "parted_lips", "head_tilt"
+      ]
+    },
+    "expr_intense": {
+      "label": "Serious & dramatic expressions",
+      "facet": "expression",
+      "exclusive": false,
+      "tags": [
+        "serious", "expressionless", "angry", "annoyed", "glaring", "scowl",
+        "frown", "narrowed_eyes", "furrowed_brow", "evil_smile", "smirk",
+        "seductive_smile", "clenched_teeth", "shaded_face"
+      ]
+    },
+    "expr_melancholy": {
+      "label": "Melancholic & surprised expressions",
+      "facet": "expression",
+      "exclusive": false,
+      "tags": [
+        "sad", "crying", "tears", "tearing_up", "streaming_tears", "worried",
+        "surprised", "wide-eyed", "open_mouth", "sleepy", "yawning", "bored"
+      ]
+    },
+    "face_marks": {
+      "label": "Face details",
+      "facet": "face",
+      "exclusive": false,
+      "tags": [
+        "freckles", "mole", "mole_under_eye", "mole_under_mouth", "scar",
+        "scar_on_face", "bandaid", "bandaid_on_face", "blush_stickers",
+        "lipstick", "makeup", "fang", "skin_fang"
+      ]
+    },
+    "gaze": {
+      "label": "Gaze & head angle",
+      "facet": "pose",
+      "exclusive": false,
+      "tags": [
+        "looking_at_viewer", "looking_back", "looking_to_the_side",
+        "looking_up", "looking_down", "looking_away", "eye_contact",
+        "head_tilt", "facing_away", "profile"
+      ]
+    },
+    "poses_basic": {
+      "label": "Body poses",
+      "facet": "pose",
+      "exclusive": false,
+      "tags": [
+        "standing", "sitting", "lying", "kneeling", "squatting", "running",
+        "walking", "jumping", "floating", "leaning_forward", "leaning_back",
+        "contrapposto", "crossed_legs", "wariza", "seiza", "on_side",
+        "on_back", "on_stomach", "stretching", "dynamic_pose"
+      ]
+    },
+    "gestures": {
+      "label": "Arm & hand gestures",
+      "facet": "pose",
+      "exclusive": false,
+      "tags": [
+        "arms_up", "arms_behind_back", "arms_behind_head", "crossed_arms",
+        "hand_on_own_hip", "hands_on_own_hips", "hands_in_pockets",
+        "hand_on_own_chin", "hand_on_own_cheek", "v", "waving", "pointing",
+        "outstretched_arm", "reaching", "reaching_towards_viewer", "holding",
+        "hug", "praying", "salute", "own_hands_together", "index_finger_raised"
+      ]
+    },
+    "framing": {
+      "label": "Framing & shot size",
+      "facet": "camera",
+      "exclusive": true,
+      "tags": [
+        "portrait", "upper_body", "cowboy_shot", "full_body", "close-up",
+        "wide_shot", "very_wide_shot", "lower_body", "out_of_frame", "cropped"
+      ]
+    },
+    "camera_angle": {
+      "label": "Camera angle & perspective",
+      "facet": "camera",
+      "exclusive": false,
+      "tags": [
+        "from_behind", "from_side", "from_above", "from_below", "dutch_angle",
+        "foreshortening", "perspective", "pov",
+        "straight-on", "profile"
+      ]
+    },
+    "camera_optics": {
+      "label": "Optics & depth",
+      "facet": "camera",
+      "exclusive": false,
+      "tags": [
+        "depth_of_field", "bokeh", "blurry_background", "blurry_foreground",
+        "motion_blur", "lens_flare", "chromatic_aberration", "film_grain",
+        "vignetting", "symmetry", "reflection", "silhouette"
+      ]
+    },
+    "lighting": {
+      "label": "Lighting & glow",
+      "facet": "lighting",
+      "exclusive": false,
+      "tags": [
+        "backlighting", "sidelighting", "dim_lighting", "underlighting",
+        "sunlight", "sunbeam", "dappled_sunlight", "golden_hour", "moonlight",
+        "neon_lights", "candlelight", "glowing", "light_particles", "sparkle",
+        "lens_flare", "shadow", "drop_shadow", "chiaroscuro", "silhouette"
+      ]
+    },
+    "time_of_day": {
+      "label": "Time of day & sky",
+      "facet": "atmosphere",
+      "exclusive": false,
+      "tags": [
+        "sunset", "sunrise", "twilight", "dusk", "dawn", "night", "golden_hour",
+        "blue_sky", "orange_sky", "purple_sky", "starry_sky", "cloudy_sky",
+        "clear_sky", "cloud", "cumulonimbus_cloud", "full_moon",
+        "crescent_moon", "milky_way", "aurora", "sun"
+      ]
+    },
+    "weather_rain": {
+      "label": "Rain & storms",
+      "facet": "atmosphere",
+      "exclusive": false,
+      "tags": [
+        "rain", "umbrella", "holding_umbrella", "transparent_umbrella", "wet",
+        "puddle", "cloudy_sky", "overcast", "storm", "lightning", "reflection",
+        "water_drop"
+      ]
+    },
+    "weather_snow": {
+      "label": "Snow & winter",
+      "facet": "atmosphere",
+      "exclusive": false,
+      "tags": [
+        "snow", "snowing", "snowflakes", "winter", "ice", "frost", "breath",
+        "scarf", "coat", "gloves", "beanie", "earmuffs"
+      ]
+    },
+    "weather_petals": {
+      "label": "Petals, leaves & wind",
+      "facet": "atmosphere",
+      "exclusive": false,
+      "tags": [
+        "cherry_blossoms", "petals", "falling_petals", "autumn", "autumn_leaves",
+        "falling_leaves", "wind", "wind_lift", "floating_hair", "fog",
+        "light_particles", "sparkle", "butterfly"
+      ]
+    },
+    "env_urban": {
+      "label": "City & urban",
+      "facet": "environment",
+      "exclusive": false,
+      "tags": [
+        "city", "cityscape", "urban", "street", "alley", "crosswalk",
+        "sidewalk", "building", "rooftop", "balcony", "bridge", "train",
+        "train_station", "train_interior", "subway", "neon_lights", "night",
+        "lamppost", "power_lines", "outdoors"
+      ]
+    },
+    "env_nature": {
+      "label": "Nature & landscapes",
+      "facet": "environment",
+      "exclusive": false,
+      "tags": [
+        "outdoors", "forest", "tree", "meadow", "grass", "flower_field",
+        "field", "garden", "park", "mountain", "hill", "cliff", "lake",
+        "river", "waterfall", "pond", "sunlight", "dappled_sunlight", "blue_sky"
+      ]
+    },
+    "env_water": {
+      "label": "Beach & water",
+      "facet": "environment",
+      "exclusive": false,
+      "tags": [
+        "beach", "ocean", "shore", "waves", "water", "pool", "poolside",
+        "summer", "blue_sky", "cumulonimbus_cloud", "sunlight", "reflection",
+        "wet", "barefoot", "sand"
+      ]
+    },
+    "env_indoors": {
+      "label": "Indoor spaces",
+      "facet": "environment",
+      "exclusive": false,
+      "tags": [
+        "indoors", "window", "bedroom", "living_room", "kitchen", "cafe",
+        "restaurant", "shop", "library", "bookshelf", "classroom", "school",
+        "hallway", "curtains", "chair", "table", "bed", "desk", "lamp"
+      ]
+    },
+    "env_heritage": {
+      "label": "Shrines, castles & fantasy worlds",
+      "facet": "environment",
+      "exclusive": false,
+      "tags": [
+        "shrine", "torii", "temple", "castle", "ruins", "cathedral", "church",
+        "dungeon", "tavern", "fantasy", "stained_glass", "lantern", "stone_wall",
+        "arch", "pillar"
+      ]
+    },
+    "backgrounds": {
+      "label": "Simple & studio backgrounds",
+      "facet": "environment",
+      "exclusive": true,
+      "tags": [
+        "simple_background", "white_background", "black_background",
+        "grey_background", "gradient_background", "abstract_background",
+        "transparent_background", "floral_background", "pink_background",
+        "blue_background", "yellow_background", "sparkle_background"
+      ]
+    },
+    "school_uniform": {
+      "label": "School uniform",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "school_uniform", "serafuku", "sailor_collar", "neckerchief", "blazer",
+        "pleated_skirt", "plaid_skirt", "necktie", "white_shirt", "collared_shirt",
+        "cardigan", "sweater_vest", "school_bag", "loafers", "kneehighs",
+        "loose_socks", "classroom", "school"
+      ]
+    },
+    "dresses": {
+      "label": "Dresses & gowns",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "dress", "white_dress", "black_dress", "sundress", "wedding_dress",
+        "evening_gown", "cocktail_dress", "pinafore_dress", "sweater_dress",
+        "sleeveless_dress", "frilled_dress", "qipao", "gothic_lolita",
+        "lolita_fashion", "frills", "lace", "lace_trim", "corset", "ribbon"
+      ]
+    },
+    "maid_gothic": {
+      "label": "Maid & gothic fashion",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "maid", "maid_headdress", "maid_apron", "apron", "gothic_lolita",
+        "lolita_fashion", "victorian", "frills", "lace", "lace_trim",
+        "choker", "black_dress", "white_apron", "ribbon", "corset"
+      ]
+    },
+    "tops": {
+      "label": "Tops & sleeves",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "shirt", "white_shirt", "collared_shirt", "dress_shirt", "t-shirt",
+        "blouse", "sweater", "turtleneck", "turtleneck_sweater", "hoodie",
+        "tank_top", "crop_top", "camisole", "vest", "cardigan", "off_shoulder",
+        "bare_shoulders", "long_sleeves", "short_sleeves", "sleeveless",
+        "detached_sleeves", "puffy_sleeves", "wide_sleeves", "sleeves_past_wrists"
+      ]
+    },
+    "outerwear": {
+      "label": "Jackets, coats & capes",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "jacket", "coat", "trench_coat", "overcoat", "denim_jacket",
+        "leather_jacket", "bomber_jacket", "parka", "blazer", "cloak",
+        "cape", "capelet", "poncho", "shawl", "scarf", "plaid_scarf",
+        "hood", "hood_up", "open_jacket", "open_clothes"
+      ]
+    },
+    "skirts": {
+      "label": "Skirts",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "skirt", "pleated_skirt", "plaid_skirt", "miniskirt", "long_skirt",
+        "high-waist_skirt", "pencil_skirt", "tiered_skirt", "frilled_skirt",
+        "suspender_skirt", "belt"
+      ]
+    },
+    "bottoms_legwear": {
+      "label": "Pants, shorts & legwear",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "pants", "jeans", "shorts", "denim_shorts", "leggings", "pantyhose",
+        "black_pantyhose", "white_pantyhose", "thighhighs", "kneehighs",
+        "socks", "striped_thighhighs", "fishnets", "zettai_ryouiki",
+        "leg_warmers", "belt", "suspenders"
+      ]
+    },
+    "footwear": {
+      "label": "Footwear",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "shoes", "boots", "high_heels", "sneakers", "loafers", "sandals",
+        "mary_janes", "ankle_boots", "knee_boots", "thigh_boots",
+        "slippers", "geta", "barefoot"
+      ]
+    },
+    "headwear": {
+      "label": "Hats & headwear",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "hat", "beret", "witch_hat", "sun_hat", "straw_hat", "baseball_cap",
+        "beanie", "fedora", "top_hat", "crown", "tiara", "diadem", "veil",
+        "headband", "headscarf", "helmet", "headphones", "earmuffs", "pirate_hat"
+      ]
+    },
+    "handwear": {
+      "label": "Gloves & armwear",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "gloves", "black_gloves", "white_gloves", "fingerless_gloves",
+        "elbow_gloves", "mittens", "arm_warmers", "detached_sleeves",
+        "bracelet", "bangle", "ring", "watch", "wristwatch"
+      ]
+    },
+    "accessories": {
+      "label": "Jewelry & accessories",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "jewelry", "earrings", "hoop_earrings", "necklace", "choker",
+        "pendant", "bracelet", "ring", "brooch", "ribbon", "bow",
+        "bowtie", "necktie", "scarf", "belt", "watch", "bag", "handbag",
+        "backpack"
+      ]
+    },
+    "traditional_jp": {
+      "label": "Traditional East Asian attire",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "kimono", "yukata", "hakama", "obi", "sash", "haori", "miko",
+        "japanese_clothes", "hanfu", "qipao", "chinese_clothes",
+        "traditional_clothes", "wide_sleeves", "kanzashi", "geta",
+        "tassel", "folding_fan", "oil-paper_umbrella", "paper_lantern",
+        "shrine", "cherry_blossoms"
+      ]
+    },
+    "formal_suit": {
+      "label": "Suits & formalwear",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "suit", "business_suit", "tuxedo", "suit_jacket", "waistcoat",
+        "collared_shirt", "dress_shirt", "necktie", "bowtie", "lapels",
+        "pocket_square", "tie_clip", "black_suit", "formal_clothes", "gloves"
+      ]
+    },
+    "sportswear": {
+      "label": "Sportswear & active",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "sportswear", "track_jacket", "track_pants", "jersey", "gym_uniform",
+        "sneakers", "sweatband", "shorts", "tank_top", "tennis", "sweat"
+      ]
+    },
+    "swimwear": {
+      "label": "Swimwear & summer",
+      "facet": "clothing",
+      "exclusive": false,
+      "tags": [
+        "swimsuit", "one-piece_swimsuit", "school_swimsuit", "bikini",
+        "sarong", "beach", "pool", "poolside", "beach_umbrella",
+        "beachball", "sunglasses", "straw_hat", "summer", "wet"
+      ]
+    },
+    "fantasy_armor": {
+      "label": "Armor & knighthood",
+      "facet": "fantasy",
+      "exclusive": false,
+      "tags": [
+        "armor", "plate_armor", "shoulder_armor", "breastplate", "gauntlets",
+        "greaves", "helmet", "knight", "paladin", "cape", "cloak", "shield",
+        "sword", "greatsword", "spear", "halberd", "fantasy", "castle"
+      ]
+    },
+    "fantasy_magic": {
+      "label": "Witchcraft & magic",
+      "facet": "fantasy",
+      "exclusive": false,
+      "tags": [
+        "witch", "witch_hat", "robe", "cloak", "cape", "staff", "wand",
+        "grimoire", "magic", "magic_circle", "spell",
+        "light_particles", "energy", "aura", "fire", "floating", "fantasy",
+        "broom"
+      ]
+    },
+    "weapons_melee": {
+      "label": "Weapons & combat",
+      "facet": "props",
+      "exclusive": false,
+      "tags": [
+        "sword", "katana", "greatsword", "dagger", "spear", "halberd",
+        "bow_(weapon)", "arrow_(projectile)", "shield", "staff", "holding_sword",
+        "holding_weapon", "sheathed", "dual_wielding", "samurai", "knight"
+      ]
+    },
+    "scifi_cyber": {
+      "label": "Cyberpunk & sci-fi",
+      "facet": "scifi",
+      "exclusive": false,
+      "tags": [
+        "cyberpunk", "neon_lights", "hologram", "visor",
+        "cyborg", "android", "mecha", "robot", "mechanical_arms",
+        "mechanical_wings", "bodysuit", "pilot_suit", "science_fiction"
+      ]
+    },
+    "animal_ears": {
+      "label": "Animal ears & kemonomimi",
+      "facet": "species",
+      "exclusive": false,
+      "tags": [
+        "animal_ears", "cat_ears", "fox_ears", "wolf_ears", "dog_ears",
+        "rabbit_ears", "horse_ears", "mouse_ears", "bear_ears", "cow_ears",
+        "animal_ear_fluff", "extra_ears", "kemonomimi_mode", "collar",
+        "bell", "whiskers", "paw_pose"
+      ]
+    },
+    "animal_tails": {
+      "label": "Animal tails",
+      "facet": "species",
+      "exclusive": false,
+      "tags": [
+        "tail", "cat_tail", "fox_tail", "wolf_tail", "dog_tail",
+        "rabbit_tail", "horse_tail", "dragon_tail", "demon_tail", "multiple_tails"
+      ]
+    },
+    "wings": {
+      "label": "Wings & angelic/fairy traits",
+      "facet": "species",
+      "exclusive": false,
+      "tags": [
+        "wings", "angel_wings", "feathered_wings", "white_wings", "halo",
+        "angel", "feathers", "falling_feathers", "demon_wings", "bat_wings",
+        "dragon_wings", "fairy_wings", "butterfly_wings", "fairy",
+        "mechanical_wings"
+      ]
+    },
+    "horns_fantasy_species": {
+      "label": "Horns, elves & mythic traits",
+      "facet": "species",
+      "exclusive": false,
+      "tags": [
+        "horns", "curved_horns", "demon_horns", "dragon_horns", "sheep_horns",
+        "demon", "elf", "pointy_ears", "long_pointy_ears", "vampire",
+        "fang", "mermaid", "ninja", "samurai", "pirate_costume"
+      ]
+    },
+    "flowers": {
+      "label": "Flowers & botanicals",
+      "facet": "props",
+      "exclusive": false,
+      "tags": [
+        "flower", "rose", "red_rose", "sunflower", "hydrangea", "bouquet",
+        "holding_flower", "hair_flower", "flower_field", "petals",
+        "falling_petals", "cherry_blossoms", "wreath", "head_wreath",
+        "vines", "leaf"
+      ]
+    },
+    "props_daily": {
+      "label": "Books, drinks & everyday props",
+      "facet": "props",
+      "exclusive": false,
+      "tags": [
+        "book", "open_book", "holding_book", "reading", "notebook", "pen",
+        "quill", "letter", "coffee", "tea", "teacup", "mug", "cup",
+        "holding_cup", "cake", "pastry", "ice_cream", "ramen", "bento",
+        "chopsticks", "wine_glass", "bottle", "camera", "holding_camera",
+        "phone", "smartphone", "lantern", "key", "pocket_watch",
+        "clock", "mirror", "picture_frame"
+      ]
+    },
+    "props_music": {
+      "label": "Music & instruments",
+      "facet": "props",
+      "exclusive": false,
+      "tags": [
+        "music", "musical_note", "guitar", "electric_guitar",
+        "acoustic_guitar", "violin", "piano", "microphone", "headphones",
+        "singing", "stage", "concert", "spotlight"
+      ]
+    },
+    "art_mediums": {
+      "label": "Art mediums & textures",
+      "facet": "style",
+      "exclusive": false,
+      "tags": [
+        "watercolor_(medium)", "oil_painting_(medium)", "acrylic_paint_(medium)",
+        "gouache_(medium)", "ink_(medium)", "colored_pencil_(medium)",
+        "graphite_(medium)", "pastel_(medium)", "charcoal_(medium)",
+        "marker_(medium)", "traditional_media", "sketch", "lineart",
+        "painterly", "impasto", "crosshatching", "hatching_(texture)",
+        "paper_texture", "halftone", "flat_color", "blender_(medium)"
+      ]
+    },
+    "art_styles": {
+      "label": "Art styles & aesthetics",
+      "facet": "style",
+      "exclusive": false,
+      "tags": [
+        "anime_coloring", "retro_artstyle", "1990s_(style)", "1980s_(style)",
+        "pixel_art", "chibi", "isometric", "art_nouveau", "ukiyo-e",
+        "stained_glass", "photorealistic", "realistic", "3d", "monochrome",
+        "greyscale", "spot_color", "limited_palette", "pastel_colors",
+        "warm_colors", "cool_colors", "high_contrast"
+      ]
+    },
+    "comic_layout": {
+      "label": "Comics & reference layouts",
+      "facet": "meta",
+      "exclusive": false,
+      "tags": [
+        "comic", "4koma", "speech_bubble", "sound_effects", "reference_sheet",
+        "concept_art", "turnaround", "cover", "magazine_cover", "monochrome",
+        "greyscale", "english_text"
+      ]
+    },
+    "meta_quality": {
+      "label": "Resolution & meta tags",
+      "facet": "meta",
+      "exclusive": false,
+      "tags": [
+        "highres", "absurdres", "incredibly_absurdres", "commentary",
+        "commentary_request", "english_commentary", "translated",
+        "signature", "artist_name", "dated", "watermark", "web_address"
+      ]
+    },
+    "subjects_count": {
+      "label": "Subject count & focus",
+      "facet": "subject",
+      "exclusive": false,
+      "tags": [
+        "1girl", "2girls", "3girls", "multiple_girls", "1boy", "2boys",
+        "multiple_boys", "solo", "solo_focus", "couple", "crowd", "male_focus"
+      ]
+    }
+  },
+  "links": [
+    { "from": "hair_color", "to": "hair_length", "relation": "pair", "weight": 1.0, "bidirectional": true },
+    { "from": "hair_color", "to": "hair_texture", "relation": "pair", "weight": 0.96, "bidirectional": true },
+    { "from": "hair_color", "to": "hair_style", "relation": "pair", "weight": 0.93, "bidirectional": true },
+    { "from": "hair_color", "to": "hair_bangs", "relation": "pair", "weight": 0.88, "bidirectional": true },
+    { "from": "hair_color", "to": "hair_accessories", "relation": "pair", "weight": 0.80, "bidirectional": true },
+    { "from": "hair_length", "to": "hair_texture", "relation": "pair", "weight": 0.96, "bidirectional": true },
+    { "from": "hair_length", "to": "hair_style", "relation": "pair", "weight": 0.94, "bidirectional": true },
+    { "from": "hair_length", "to": "hair_bangs", "relation": "pair", "weight": 0.88, "bidirectional": true },
+    { "from": "hair_length", "to": "hair_accessories", "relation": "pair", "weight": 0.80, "bidirectional": true },
+    { "from": "hair_style", "to": "hair_bangs", "relation": "pair", "weight": 0.90, "bidirectional": true },
+    { "from": "hair_style", "to": "hair_accessories", "relation": "pair", "weight": 0.88, "bidirectional": true },
+    { "from": "hair_style", "to": "hair_texture", "relation": "pair", "weight": 0.86, "bidirectional": true },
+    { "from": "hair_bangs", "to": "hair_accessories", "relation": "pair", "weight": 0.80, "bidirectional": true },
+
+    { "from": "eye_color", "to": "eye_details", "relation": "pair", "weight": 0.98, "bidirectional": true },
+    { "from": "eye_color", "to": "gaze", "relation": "pair", "weight": 0.84, "bidirectional": false },
+    { "from": "eye_color", "to": "eyewear", "relation": "pair", "weight": 0.72, "bidirectional": true },
+    { "from": "eye_details", "to": "gaze", "relation": "pair", "weight": 0.86, "bidirectional": true },
+    { "from": "eye_details", "to": "expr_positive", "relation": "context", "weight": 0.74, "bidirectional": false },
+
+    { "from": "expr_positive", "to": "gaze", "relation": "pair", "weight": 0.82, "bidirectional": false },
+    { "from": "expr_positive", "to": "eye_details", "relation": "pair", "weight": 0.78, "bidirectional": false },
+    { "from": "expr_shy", "to": "gaze", "relation": "pair", "weight": 0.82, "bidirectional": false },
+    { "from": "expr_intense", "to": "gaze", "relation": "pair", "weight": 0.82, "bidirectional": false },
+    { "from": "expr_intense", "to": "lighting", "relation": "context", "weight": 0.72, "bidirectional": false },
+    { "from": "expr_melancholy", "to": "weather_rain", "relation": "context", "weight": 0.70, "bidirectional": false },
+
+    { "from": "poses_basic", "to": "gestures", "relation": "pair", "weight": 0.90, "bidirectional": true },
+    { "from": "poses_basic", "to": "gaze", "relation": "pair", "weight": 0.82, "bidirectional": true },
+    { "from": "poses_basic", "to": "camera_angle", "relation": "context", "weight": 0.76, "bidirectional": true },
+    { "from": "poses_basic", "to": "framing", "relation": "context", "weight": 0.74, "bidirectional": true },
+    { "from": "gestures", "to": "gaze", "relation": "pair", "weight": 0.78, "bidirectional": false },
+
+    { "from": "framing", "to": "camera_angle", "relation": "pair", "weight": 0.94, "bidirectional": true },
+    { "from": "framing", "to": "camera_optics", "relation": "pair", "weight": 0.86, "bidirectional": true },
+    { "from": "framing", "to": "gaze", "relation": "context", "weight": 0.78, "bidirectional": false },
+    { "from": "camera_angle", "to": "camera_optics", "relation": "pair", "weight": 0.84, "bidirectional": true },
+    { "from": "camera_optics", "to": "lighting", "relation": "pair", "weight": 0.86, "bidirectional": true },
+
+    { "from": "lighting", "to": "time_of_day", "relation": "pair", "weight": 0.90, "bidirectional": true },
+    { "from": "lighting", "to": "weather_petals", "relation": "context", "weight": 0.74, "bidirectional": true },
+    { "from": "time_of_day", "to": "env_urban", "relation": "context", "weight": 0.70, "bidirectional": false },
+    { "from": "time_of_day", "to": "env_nature", "relation": "context", "weight": 0.72, "bidirectional": false },
+    { "from": "weather_rain", "to": "env_urban", "relation": "context", "weight": 0.74, "bidirectional": false },
+    { "from": "weather_snow", "to": "outerwear", "relation": "pair", "weight": 0.78, "bidirectional": false },
+    { "from": "weather_petals", "to": "env_nature", "relation": "context", "weight": 0.78, "bidirectional": true },
+    { "from": "weather_petals", "to": "flowers", "relation": "pair", "weight": 0.80, "bidirectional": true },
+
+    { "from": "env_urban", "to": "lighting", "relation": "context", "weight": 0.74, "bidirectional": false },
+    { "from": "env_nature", "to": "time_of_day", "relation": "context", "weight": 0.78, "bidirectional": false },
+    { "from": "env_water", "to": "swimwear", "relation": "context", "weight": 0.76, "bidirectional": true },
+    { "from": "env_indoors", "to": "props_daily", "relation": "context", "weight": 0.74, "bidirectional": false },
+    { "from": "env_heritage", "to": "fantasy_armor", "relation": "context", "weight": 0.72, "bidirectional": false },
+    { "from": "env_heritage", "to": "traditional_jp", "relation": "context", "weight": 0.74, "bidirectional": false },
+    { "from": "backgrounds", "to": "framing", "relation": "context", "weight": 0.76, "bidirectional": false },
+
+    { "from": "school_uniform", "to": "skirts", "relation": "pair", "weight": 0.82, "bidirectional": false },
+    { "from": "school_uniform", "to": "bottoms_legwear", "relation": "pair", "weight": 0.76, "bidirectional": false },
+    { "from": "dresses", "to": "accessories", "relation": "pair", "weight": 0.80, "bidirectional": true },
+    { "from": "dresses", "to": "footwear", "relation": "pair", "weight": 0.74, "bidirectional": false },
+    { "from": "dresses", "to": "hair_accessories", "relation": "pair", "weight": 0.72, "bidirectional": false },
+    { "from": "maid_gothic", "to": "dresses", "relation": "pair", "weight": 0.82, "bidirectional": false },
+    { "from": "tops", "to": "skirts", "relation": "pair", "weight": 0.84, "bidirectional": true },
+    { "from": "tops", "to": "outerwear", "relation": "pair", "weight": 0.84, "bidirectional": true },
+    { "from": "tops", "to": "bottoms_legwear", "relation": "pair", "weight": 0.78, "bidirectional": true },
+    { "from": "outerwear", "to": "bottoms_legwear", "relation": "pair", "weight": 0.76, "bidirectional": false },
+    { "from": "skirts", "to": "bottoms_legwear", "relation": "pair", "weight": 0.84, "bidirectional": true },
+    { "from": "bottoms_legwear", "to": "footwear", "relation": "pair", "weight": 0.82, "bidirectional": true },
+    { "from": "headwear", "to": "accessories", "relation": "pair", "weight": 0.78, "bidirectional": true },
+    { "from": "handwear", "to": "accessories", "relation": "pair", "weight": 0.78, "bidirectional": true },
+    { "from": "formal_suit", "to": "accessories", "relation": "pair", "weight": 0.78, "bidirectional": false },
+
+    { "from": "fantasy_armor", "to": "weapons_melee", "relation": "pair", "weight": 0.94, "bidirectional": true },
+    { "from": "fantasy_armor", "to": "outerwear", "relation": "context", "weight": 0.70, "bidirectional": false },
+    { "from": "fantasy_magic", "to": "lighting", "relation": "context", "weight": 0.80, "bidirectional": false },
+    { "from": "scifi_cyber", "to": "env_urban", "relation": "context", "weight": 0.82, "bidirectional": false },
+    { "from": "scifi_cyber", "to": "lighting", "relation": "context", "weight": 0.80, "bidirectional": false },
+
+    { "from": "animal_ears", "to": "animal_tails", "relation": "pair", "weight": 0.96, "bidirectional": true },
+    { "from": "wings", "to": "horns_fantasy_species", "relation": "context", "weight": 0.78, "bidirectional": true },
+
+    { "from": "art_mediums", "to": "art_styles", "relation": "pair", "weight": 0.90, "bidirectional": true },
+    { "from": "art_styles", "to": "lighting", "relation": "context", "weight": 0.72, "bidirectional": false },
+    { "from": "subjects_count", "to": "framing", "relation": "pair", "weight": 0.86, "bidirectional": false },
+    { "from": "subjects_count", "to": "gaze", "relation": "pair", "weight": 0.78, "bidirectional": false }
+  ],
+  "edges": {
+    "black_hair": ["long_hair", "wavy_hair", "straight_hair", "short_hair", "medium_hair", "ponytail", "hime_cut", "blunt_bangs", "sidelocks", "hair_ornament", "messy_hair", "floating_hair"],
+    "blonde_hair": ["long_hair", "wavy_hair", "twintails", "braid", "drill_hair", "ponytail", "short_hair", "curly_hair", "hair_ribbon", "sidelocks", "ahoge"],
+    "brown_hair": ["long_hair", "short_hair", "medium_hair", "wavy_hair", "ponytail", "braid", "bob_cut", "parted_bangs", "hairclip", "sidelocks"],
+    "white_hair": ["long_hair", "very_long_hair", "floating_hair", "wavy_hair", "short_hair", "braid", "sidelocks", "hair_ornament", "red_eyes", "blue_eyes"],
+    "grey_hair": ["long_hair", "very_long_hair", "floating_hair", "wavy_hair", "straight_hair", "sidelocks", "hair_ornament", "braid"],
+    "blue_hair": ["long_hair", "short_hair", "twintails", "ponytail", "wavy_hair", "hair_ribbon", "sidelocks", "ahoge"],
+    "pink_hair": ["long_hair", "twintails", "short_hair", "wavy_hair", "hair_ribbon", "hair_bow", "sidelocks", "ahoge"],
+    "red_hair": ["long_hair", "wavy_hair", "ponytail", "braid", "short_hair", "floating_hair", "sidelocks", "hair_ornament"],
+    "purple_hair": ["long_hair", "very_long_hair", "hime_cut", "braid", "wavy_hair", "ponytail", "hair_ornament", "sidelocks"],
+    "green_hair": ["long_hair", "short_hair", "ponytail", "braid", "wavy_hair", "hair_flower", "sidelocks"],
+    "long_hair": ["wavy_hair", "straight_hair", "floating_hair", "sidelocks", "blunt_bangs", "hair_between_eyes", "hair_over_shoulder", "hair_ornament", "half_updo", "hime_cut"],
+    "short_hair": ["bob_cut", "messy_hair", "ahoge", "hairclip", "parted_bangs", "hair_behind_ear", "pixie_cut", "sidelocks"],
+    "cat_ears": ["cat_tail", "animal_ears", "animal_ear_fluff", "collar", "bell", "whiskers", "paw_pose", "kemonomimi_mode"],
+    "fox_ears": ["fox_tail", "animal_ears", "animal_ear_fluff", "multiple_tails", "kimono", "shrine"],
+    "wolf_ears": ["wolf_tail", "animal_ears", "animal_ear_fluff", "fang", "kemonomimi_mode"],
+    "rabbit_ears": ["rabbit_tail", "animal_ears", "hair_ribbon", "kemonomimi_mode"],
+    "dog_ears": ["dog_tail", "animal_ears", "collar", "kemonomimi_mode"],
+    "cat_tail": ["cat_ears", "animal_ears", "collar", "bell", "paw_pose"],
+    "fox_tail": ["fox_ears", "multiple_tails", "animal_ears", "kimono"],
+    "elf": ["pointy_ears", "long_pointy_ears", "forest", "bow_(weapon)", "fantasy", "cape"],
+    "pointy_ears": ["elf", "long_pointy_ears", "earrings", "fantasy"],
+    "angel": ["angel_wings", "feathered_wings", "white_wings", "halo", "feathers", "falling_feathers", "white_dress", "backlighting"],
+    "angel_wings": ["halo", "feathered_wings", "white_wings", "feathers", "falling_feathers", "angel", "backlighting"],
+    "demon": ["demon_horns", "demon_wings", "demon_tail", "bat_wings", "fang", "red_eyes", "glowing_eyes"],
+    "demon_horns": ["demon_wings", "demon_tail", "demon", "curved_horns", "red_eyes"],
+    "witch_hat": ["witch", "robe", "cloak", "staff", "broom", "magic", "magic_circle", "starry_sky", "night"],
+    "kimono": ["obi", "wide_sleeves", "japanese_clothes", "kanzashi", "hair_flower", "folding_fan", "oil-paper_umbrella", "geta", "shrine", "cherry_blossoms"],
+    "yukata": ["obi", "wide_sleeves", "japanese_clothes", "hair_flower", "folding_fan", "paper_lantern", "summer", "night"],
+    "miko": ["hakama", "japanese_clothes", "wide_sleeves", "shrine", "torii", "hair_ribbon", "sash"],
+    "serafuku": ["sailor_collar", "neckerchief", "pleated_skirt", "school_uniform", "kneehighs", "loafers", "school_bag", "classroom"],
+    "school_uniform": ["serafuku", "blazer", "pleated_skirt", "plaid_skirt", "necktie", "neckerchief", "white_shirt", "cardigan", "kneehighs", "loafers", "classroom"],
+    "maid": ["maid_headdress", "maid_apron", "apron", "frills", "lace_trim", "black_dress", "kneehighs", "teacup"],
+    "gothic_lolita": ["lolita_fashion", "frills", "lace", "lace_trim", "black_dress", "choker", "hair_bow", "ribbon", "corset"],
+    "armor": ["plate_armor", "shoulder_armor", "breastplate", "gauntlets", "cape", "sword", "shield", "knight", "fantasy"],
+    "sword": ["holding_sword", "sheathed", "katana", "armor", "cape", "knight", "dynamic_pose", "fantasy"],
+    "katana": ["holding_sword", "sheathed", "samurai", "kimono", "hakama", "cherry_blossoms", "falling_petals"],
+    "sunset": ["orange_sky", "golden_hour", "backlighting", "cloud", "lens_flare", "twilight", "silhouette", "warm_colors"],
+    "night": ["starry_sky", "moonlight", "full_moon", "crescent_moon", "neon_lights", "lantern", "dim_lighting", "cityscape"],
+    "rain": ["umbrella", "holding_umbrella", "transparent_umbrella", "wet", "puddle", "cloudy_sky", "overcast", "reflection"],
+    "snow": ["snowing", "snowflakes", "winter", "breath", "scarf", "coat", "gloves", "frost"],
+    "cyberpunk": ["neon_lights", "science_fiction", "cityscape", "night", "rain", "hologram", "glowing", "visor", "wet"],
+    "cherry_blossoms": ["petals", "falling_petals", "wind", "sunlight", "blue_sky", "school_uniform", "kimono", "tree"],
+    "beach": ["ocean", "shore", "waves", "summer", "blue_sky", "cumulonimbus_cloud", "swimsuit", "straw_hat", "barefoot"],
+    "forest": ["tree", "sunlight", "dappled_sunlight", "grass", "outdoors", "fog", "light_particles", "meadow"],
+    "glasses": ["round_eyewear", "semi-rimless_eyewear", "under-rim_eyewear", "black-framed_eyewear", "book", "library"],
+    "smile": ["happy", "light_smile", "open_mouth", "blush", "looking_at_viewer", "closed_eyes", "one_eye_closed", "grin"],
+    "blush": ["nose_blush", "shy", "embarrassed", "smile", "looking_at_viewer", "parted_lips", "head_tilt"],
+    "crying": ["tears", "tearing_up", "streaming_tears", "sad", "rain", "closed_eyes"],
+    "portrait": ["upper_body", "looking_at_viewer", "depth_of_field", "bokeh", "blurry_background", "backlighting"],
+    "full_body": ["standing", "walking", "shoes", "boots", "simple_background", "outdoors", "perspective"],
+    "cowboy_shot": ["upper_body", "looking_at_viewer", "standing", "hand_on_own_hip", "depth_of_field"],
+    "sitting": ["chair", "crossed_legs", "wariza", "seiza", "leaning_forward", "table", "cafe", "window"],
+    "watercolor_(medium)": ["traditional_media", "paper_texture", "pastel_colors", "sketch", "lineart", "limited_palette"],
+    "oil_painting_(medium)": ["traditional_media", "painterly", "impasto", "chiaroscuro", "shadow", "warm_colors"],
+    "pixel_art": ["retro_artstyle", "limited_palette", "isometric", "flat_color"],
+    "monochrome": ["greyscale", "lineart", "ink_(medium)", "crosshatching", "spot_color", "comic", "high_contrast"]
+  },
+  "head_group_map": {
+    "hair": "hair_color",
+    "bangs": "hair_bangs",
+    "ponytail": "hair_style",
+    "twintails": "hair_style",
+    "braid": "hair_style",
+    "braids": "hair_style",
+    "bun": "hair_style",
+    "hairclip": "hair_accessories",
+    "hairband": "hair_accessories",
+    "eyes": "eye_color",
+    "pupils": "eye_details",
+    "eyewear": "eyewear",
+    "glasses": "eyewear",
+    "smile": "expr_positive",
+    "blush": "expr_shy",
+    "tears": "expr_melancholy",
+    "skirt": "skirts",
+    "miniskirt": "skirts",
+    "dress": "dresses",
+    "gown": "dresses",
+    "shirt": "tops",
+    "blouse": "tops",
+    "sweater": "tops",
+    "hoodie": "tops",
+    "sleeves": "tops",
+    "jacket": "outerwear",
+    "coat": "outerwear",
+    "cape": "outerwear",
+    "cloak": "outerwear",
+    "scarf": "outerwear",
+    "pants": "bottoms_legwear",
+    "shorts": "bottoms_legwear",
+    "thighhighs": "bottoms_legwear",
+    "kneehighs": "bottoms_legwear",
+    "pantyhose": "bottoms_legwear",
+    "socks": "bottoms_legwear",
+    "boots": "footwear",
+    "shoes": "footwear",
+    "sandals": "footwear",
+    "heels": "footwear",
+    "hat": "headwear",
+    "cap": "headwear",
+    "helmet": "headwear",
+    "gloves": "handwear",
+    "earrings": "accessories",
+    "necklace": "accessories",
+    "choker": "accessories",
+    "ribbon": "hair_accessories",
+    "bow": "hair_accessories",
+    "uniform": "school_uniform",
+    "kimono": "traditional_jp",
+    "yukata": "traditional_jp",
+    "armor": "fantasy_armor",
+    "sword": "weapons_melee",
+    "spear": "weapons_melee",
+    "wings": "wings",
+    "ears": "animal_ears",
+    "tail": "animal_tails",
+    "horns": "horns_fantasy_species",
+    "flower": "flowers",
+    "rose": "flowers",
+    "petals": "weather_petals",
+    "umbrella": "weather_rain",
+    "sky": "time_of_day",
+    "moon": "time_of_day",
+    "cloud": "time_of_day",
+    "clouds": "time_of_day",
+    "lighting": "lighting",
+    "background": "backgrounds",
+    "swimsuit": "swimwear",
+    "bikini": "swimwear",
+    "suit": "formal_suit",
+    "book": "props_daily",
+    "cup": "props_daily",
+    "lantern": "props_daily",
+    "guitar": "props_music"
+  }
+}

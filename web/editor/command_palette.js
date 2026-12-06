@@ -14,6 +14,9 @@ import {
 import { loadTheme, saveTheme } from "./preferences.js";
 import { PROMPT_SLOT_KEYS } from "./prompt_slots.js";
 import { openPromptHygieneModal } from "./prompt_hygiene.js";
+import { openRelatedTags, relatedTagsSettings } from "./related_tags.js";
+import { openOrUpdateLibraryStudio } from "./library_studio.js";
+import { getCaretCoords, suppressNextAutocompleteInput } from "./autocomplete.js";
 import { openPromptTools } from "./prompt_tools_panel.js";
 import { openLoraSidecar } from "./lora_sidecar.js";
 import { openPromptPaletteSidebarTab } from "./main_sidebar.js";
@@ -145,6 +148,7 @@ export function buildCommandPaletteItems(host = {}) {
     openDoctor,
     openVariations,
     openLibraryManager,
+    openParams,
     toggleFieldsWorkspace,
     isFieldsActive,
     isCombinatorial = false,
@@ -154,6 +158,15 @@ export function buildCommandPaletteItems(host = {}) {
   const clickToolbar = (act) => root?.querySelector(`[data-act="${act}"]`)?.click();
 
   const items = [
+    ...(relatedTagsSettings().enabled ? [{
+      id: "related-tags",
+      group: "Prompt Hygiene",
+      icon: "sparkles",
+      label: "Related Tags for Tag at Cursor…",
+      detail: "Suggest complementary Booru tags and append without replacing (Alt+R)",
+      keywords: "related tags similar booru expand append suggest complementary",
+      run: () => openRelatedTags(activeEditor(), { passive: false, explicit: true }),
+    }] : []),
     {
       id: "hygiene-tidy",
       group: "Prompt Hygiene",
@@ -250,6 +263,17 @@ export function buildCommandPaletteItems(host = {}) {
       },
     },
     {
+      id: "moss-layout-studio",
+      group: "Toolbar & Editor",
+      icon: "grid",
+      label: "Open MOSS Spatial Layout Studio",
+      detail: "Visual bounding-box canvas (abs_centralized yxyx), Type-to-Role pills, Magic Layout Assist & JSON sync",
+      keywords: "moss bbox layout spatial bounding box canvas json yxyx abs_centralized typography",
+      run: () => {
+        import("./moss_layout_studio.js").then(({ openMossLayoutStudio }) => openMossLayoutStudio(activeEditor()));
+      },
+    },
+    {
       id: "choices-rules",
       group: "Toolbar & Editor",
       icon: "recipe",
@@ -321,6 +345,19 @@ export function buildCommandPaletteItems(host = {}) {
       keywords: "ports sockets inputs outputs layouts io",
       run: () => (node?._wgToggleIoRail ? node._wgToggleIoRail() : clickToolbar("ioRailToggle")),
     },
+    ...(typeof openParams === "function"
+      ? [
+          {
+            id: "recipe-params",
+            group: "Toolbar & Editor",
+            icon: "settings",
+            label: "Recipe Parameters ($param Controls)",
+            detail: "Create or adjust interactive dropdowns, sliders, and toggles for ${var} prompts",
+            keywords: "param variable slider toggle select controls $param",
+            run: () => openParams(),
+          },
+        ]
+      : []),
     {
       id: "import-image",
       group: "Toolbar & Editor",
@@ -344,6 +381,29 @@ export function buildCommandPaletteItems(host = {}) {
           },
         ]
       : []),
+    {
+      id: "library-studio",
+      group: "Library & Starter Packs",
+      icon: "grid",
+      label: "Browse Library Studio Picker…",
+      detail: "Open the spacious two-pane category folder tree & multi-column wildcard picker at the cursor",
+      keywords: "library studio wildcards folders picker browse autocomplete stack",
+      run: () => {
+        const editor = activeEditor();
+        if (!editor) return;
+        const pos = editor.selectionEnd ?? editor.selectionStart ?? 0;
+        openOrUpdateLibraryStudio(
+          editor,
+          { kind: "insert", query: "", modifier: "", start: pos, end: pos, anchor: pos },
+          {
+            getCaretCoords,
+            suppressNextInput: suppressNextAutocompleteInput,
+            stackMode: true,
+            explicit: true,
+          },
+        );
+      },
+    },
     {
       id: "my-library",
       group: "Library & Starter Packs",

@@ -11,6 +11,8 @@ import { notify } from "./notifications.js";
 import { createLibraryEntryEditor } from "./library_entry_editor.js";
 import { positiveAntonymsEnabled } from "./positive_antonyms.js";
 import { fieldEditorSettingsMarkup } from "./field_editor_preferences.js";
+import { applyTokenBadgeStats } from "./status_bar.js";
+import { togglePromptPaletteSidebarTab, isPromptPaletteSidebarTabOpen } from "./main_sidebar.js";
 
 // Reuse the Editor's actual tool markup and controllers. Generation controls and
 // batch execution remain owned by the Combinatorial node.
@@ -21,7 +23,7 @@ export function mountCombinatorialTools(root, settingsPopup) {
   const primary = document.createElement("div"); primary.className = "wg-toolbar-group left";
   primary.setAttribute("aria-label", "Prompt tools");
   primary.appendChild(root.querySelector('[data-el="btnGallery"]'));
-  for (const name of ["btnLoras", "btnStyles", "btnEdit", "btnImportImage", "btnRecipes", "btnSlots"]) primary.appendChild(take(name));
+  for (const name of ["btnLoras", "btnGenerations", "btnStyles", "btnMossLayout", "btnEdit", "btnImportImage", "btnRecipes", "btnSlots"]) primary.appendChild(take(name));
   toolbar.appendChild(primary);
   toolbar.appendChild(shell.querySelector(".wg-toolbar-center"));
   const actions = document.createElement("div"); actions.className = "wg-toolbar-group right";
@@ -63,6 +65,7 @@ export function mountCombinatorialTools(root, settingsPopup) {
   }
   settingsPopup.querySelector(".wg-settings-body").appendChild(compact);
   settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleLorasBtn").closest(".wg-toggle-card"));
+  settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleGenerationsBtn").closest(".wg-toggle-card"));
   settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleImportImageBtn").closest(".wg-toggle-card"));
   settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleRecipesBtn").closest(".wg-toggle-card"));
   settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleSlotsBtn").closest(".wg-toggle-card"));
@@ -78,7 +81,7 @@ export function mountCombinatorialTools(root, settingsPopup) {
   // Fields settings replaced the legacy layout/snap toggles in the shared shell.
   settingsPopup.querySelector('[data-settings-panel="behavior"]').insertAdjacentHTML("beforeend", fieldEditorSettingsMarkup());
   settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(take("toggleAnimaArtistFormatting").closest(".wg-toggle-card"));
-  for (const styleControl of ["toggleStyleSelector", "toggleStyleAutocomplete", "styleAutocompleteMode", "styleModelFilter", "styleMossDialect", "toggleChunkBoundary", "toggleEmptyQuickStart"]) {
+  for (const styleControl of ["toggleLibraryStudioAutocomplete", "relatedTagsMode", "toggleRelatedTagsAfterAc", "toggleStyleSelector", "toggleMossLayout", "toggleStyleAutocomplete", "styleAutocompleteMode", "styleModelFilter", "styleMossDialect", "toggleChunkBoundary", "toggleEmptyQuickStart"]) {
     const nodeControl = take(styleControl);
     if (nodeControl) settingsPopup.querySelector('[data-settings-panel="behavior"]').appendChild(nodeControl.closest(".wg-toggle-card"));
   }
@@ -111,30 +114,7 @@ export function createCombinatorialTools(ctx) {
     }
   };
   function updateTokenBadge(stats) {
-    const tokenCountEl = el("tokenCount");
-    if (!tokenCountEl) return;
-    tokenCountEl.classList.remove("wg-token-warn", "wg-token-danger");
-    if (!stats) {
-      tokenCountEl.textContent = "";
-      tokenCountEl.title = "CLIP-L token count of the resolved prompt (visible while Preview result is open)";
-      return;
-    }
-    const { tokens, chunks, per_chunk, limit_per_chunk } = stats;
-    if (tokens === 0) {
-      tokenCountEl.textContent = "0 tokens";
-      tokenCountEl.title = "";
-      return;
-    }
-    const chunkWord = chunks === 1 ? "chunk" : "chunks";
-    tokenCountEl.textContent = `${tokens} token${tokens === 1 ? "" : "s"} \u00b7 ${chunks} ${chunkWord}`;
-    if (chunks >= 3) tokenCountEl.classList.add("wg-token-danger");
-    else if (chunks === 2) tokenCountEl.classList.add("wg-token-warn");
-    const breakdown = Array.isArray(per_chunk)
-      ? per_chunk.map((n, i) => `chunk ${i + 1}: ${n}/${limit_per_chunk}`).join(" \u00b7 ")
-      : "";
-    tokenCountEl.title = chunks > 1 && breakdown
-      ? `CLIP-L splits prompts into ${limit_per_chunk}-token chunks. ${breakdown}`
-      : (breakdown ? `${breakdown} CLIP-L tokens` : "CLIP-L tokens");
+    applyTokenBadgeStats(el("tokenCount"), stats);
   }
   function closeEditDrawer() {
     editVersion++; editPanel.suspend(); editDrawer.classList.remove("open"); editDrawer.hidden = true;
@@ -158,7 +138,8 @@ export function createCombinatorialTools(ctx) {
     const controller = runtime.beginRequest("preview");
     el("resolvedView").textContent = "Resolving…";
     try {
-      const result = await API.resolve(source, seed, "entire text as one", { signal: controller.signal, positiveAntonyms, workspaceRuntime });
+      const modelProfile = loadTheme().tokenBudgetProfile || "auto";
+      const result = await API.resolve(source, seed, "entire text as one", { signal: controller.signal, positiveAntonyms, workspaceRuntime, modelProfile });
       if (disposed || request !== previewVersion || source !== textarea.value || seed !== (seedWidget?.value ?? 0) || positiveAntonyms !== positiveAntonymsEnabled(node) || workspaceRuntime !== (node.widgets?.find(w => w.name === "workspace_runtime")?.serializeValue?.() || "")) return;
       const fragment = document.createDocumentFragment();
       const segments = state.powerTools.resolvedDiff ? buildResolvedDiff(source, result.resolved) : [{ type: "same", text: result.resolved }];
@@ -207,6 +188,21 @@ export function createCombinatorialTools(ctx) {
   action("copy", () => navigator.clipboard.writeText(textarea.value));
   action("clear", async () => { if (await dialogConfirm({ title: "Clear prompt", message: "Clear this prompt? You can undo the change." })) applyEdit("", 0, 0); });
   action("edit", () => openEditForItem());
+  const generationsBtn = root.querySelector('[data-act="generations"]');
+  const syncGenerationsBtnState = () => {
+    if (!generationsBtn) return;
+    const open = isPromptPaletteSidebarTabOpen("generations");
+    generationsBtn.classList.toggle("active", open);
+    generationsBtn.setAttribute("aria-pressed", String(open));
+  };
+  if (generationsBtn) {
+    action("generations", () => {
+      togglePromptPaletteSidebarTab("generations");
+      syncGenerationsBtnState();
+    });
+    listen(window, "pp-main-sidebar-state", syncGenerationsBtnState);
+    syncGenerationsBtnState();
+  }
   action("recipesShortcut", () => { searchInput.value = "RECIPES"; openPickerDrawer(); renderPickerList(searchInput.value); });
   action("buildRecipe", () => tools.promptSaveRecipe([...new Set(ctx.getSourcePaths())]));
   action("closeEditDrawer", closeEditDrawer);

@@ -1,10 +1,22 @@
-/* LabelPal — Standalone ComfyUI Label & Note Utility
- * Self-contained stylesheet (no dependency on Prompt Palette editor CSS).
+/* LabelPal — Standalone ComfyUI Visual Workflow Labeler (2026 Edition)
+ * Self-contained stylesheet (zero dependency on Prompt Palette editor CSS).
  * Compatible with Classic LiteGraph canvas and Nodes 2.0 Vue DOM widgets.
+ * Dynamic custom colors are injected via CSSOM rules scoped to [data-lp-id],
+ * with zero inline style attributes.
  */
 
 .lp-hidden-native-widget {
   display: none !important;
+}
+
+/* Frameless Classic LiteGraph DOM-widget wrapper suppression */
+.lp-frameless-host {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  overflow: visible !important;
 }
 
 /* Nodes 2.0 Vue widget size containment so user resizing is never fought */
@@ -16,25 +28,41 @@
   contain-intrinsic-size: 0 0;
 }
 
+[data-testid="node-widget"] .lp-surface[data-frameless="true"] {
+  contain: layout style;
+}
+
+/* ==========================================================================
+   BASE SURFACE & TOKENS
+   ========================================================================== */
+
 .lp-surface {
   --lp-font: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --lp-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
-  --lp-radius: 10px;
+  --lp-radius: 12px;
   --lp-bg: #191613;
-  --lp-bg-elev: #231e19;
-  --lp-border: rgba(223, 163, 82, 0.34);
-  --lp-border-soft: rgba(255, 255, 255, 0.09);
+  --lp-bg-elev: #231e18;
+  --lp-border: rgba(223, 163, 82, 0.36);
+  --lp-border-soft: rgba(255, 255, 255, 0.1);
   --lp-accent: #dfa352;
   --lp-accent-soft: rgba(223, 163, 82, 0.16);
-  --lp-accent-glow: rgba(223, 163, 82, 0.24);
-  --lp-accent-ink: #1a1308;
+  --lp-accent-glow: rgba(223, 163, 82, 0.28);
+  --lp-accent-ink: #1b1307;
+  --lp-paper-bg: #f6e7c8;
+  --lp-paper-bg-2: #ebd6ab;
+  --lp-paper-ink: #241b0d;
+  --lp-paper-muted: #5e4b2c;
+  --lp-paper-border: rgba(84, 58, 18, 0.2);
+  --lp-tape-bg: rgba(235, 188, 114, 0.86);
+  --lp-tape-ink: #1e1406;
   --lp-text: #f4f6f9;
   --lp-text-dim: #c9d0da;
   --lp-text-muted: #9aa4b2;
-  --lp-code-bg: rgba(255, 255, 255, 0.08);
-  --lp-title-size: 16px;
+  --lp-code-bg: rgba(255, 255, 255, 0.09);
+  --lp-title-size: 16.5px;
   --lp-note-size: 12.5px;
   --lp-kicker-size: 10px;
+  --lp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   box-sizing: border-box;
   position: relative;
@@ -51,11 +79,11 @@
   border: 1px solid var(--lp-border);
   border-radius: var(--lp-radius);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.26);
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 8px 22px rgba(0, 0, 0, 0.28);
   overflow: hidden;
   user-select: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  transition: border-color 150ms var(--lp-ease), box-shadow 150ms var(--lp-ease), background-color 150ms var(--lp-ease), transform 160ms var(--lp-ease);
 }
 
 .lp-surface *,
@@ -68,9 +96,9 @@
 .lp-surface:focus-within {
   border-color: var(--lp-accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 0 0 1px var(--lp-accent-soft),
-    0 8px 22px rgba(0, 0, 0, 0.32);
+    0 10px 26px rgba(0, 0, 0, 0.34);
 }
 
 .lp-surface:focus-visible {
@@ -78,15 +106,25 @@
   outline-offset: -2px;
 }
 
-/* Coordinated Soda Shop / Studio Color Presets */
+/* ==========================================================================
+   COORDINATED STUDIO COLOR PRESETS
+   ========================================================================== */
+
 .lp-surface[data-tone="amber"] {
   --lp-bg: #191613;
   --lp-bg-elev: #231e18;
   --lp-accent: #dfa352;
   --lp-border: rgba(223, 163, 82, 0.36);
   --lp-accent-soft: rgba(223, 163, 82, 0.16);
-  --lp-accent-glow: rgba(223, 163, 82, 0.26);
+  --lp-accent-glow: rgba(223, 163, 82, 0.28);
   --lp-accent-ink: #1b1307;
+  --lp-paper-bg: #f6e7c5;
+  --lp-paper-bg-2: #ebd4a4;
+  --lp-paper-ink: #241a0b;
+  --lp-paper-muted: #5c4828;
+  --lp-paper-border: rgba(92, 66, 20, 0.22);
+  --lp-tape-bg: rgba(230, 179, 102, 0.88);
+  --lp-tape-ink: #1e1305;
 }
 
 .lp-surface[data-tone="cherry"] {
@@ -95,8 +133,15 @@
   --lp-accent: #ef6b67;
   --lp-border: rgba(239, 107, 103, 0.38);
   --lp-accent-soft: rgba(239, 107, 103, 0.16);
-  --lp-accent-glow: rgba(239, 107, 103, 0.26);
+  --lp-accent-glow: rgba(239, 107, 103, 0.28);
   --lp-accent-ink: #1f0b0b;
+  --lp-paper-bg: #fad9d8;
+  --lp-paper-bg-2: #f2bfbd;
+  --lp-paper-ink: #2b0f10;
+  --lp-paper-muted: #693234;
+  --lp-paper-border: rgba(120, 38, 40, 0.2);
+  --lp-tape-bg: rgba(242, 126, 122, 0.88);
+  --lp-tape-ink: #220909;
 }
 
 .lp-surface[data-tone="tangerine"] {
@@ -105,8 +150,15 @@
   --lp-accent: #f28f46;
   --lp-border: rgba(242, 143, 70, 0.38);
   --lp-accent-soft: rgba(242, 143, 70, 0.16);
-  --lp-accent-glow: rgba(242, 143, 70, 0.26);
+  --lp-accent-glow: rgba(242, 143, 70, 0.28);
   --lp-accent-ink: #1e1005;
+  --lp-paper-bg: #fbe2cc;
+  --lp-paper-bg-2: #f3cba8;
+  --lp-paper-ink: #2a1608;
+  --lp-paper-muted: #6b4120;
+  --lp-paper-border: rgba(126, 62, 18, 0.2);
+  --lp-tape-bg: rgba(245, 156, 88, 0.88);
+  --lp-tape-ink: #211004;
 }
 
 .lp-surface[data-tone="lime"] {
@@ -115,8 +167,15 @@
   --lp-accent: #62c896;
   --lp-border: rgba(98, 200, 150, 0.36);
   --lp-accent-soft: rgba(98, 200, 150, 0.15);
-  --lp-accent-glow: rgba(98, 200, 150, 0.24);
+  --lp-accent-glow: rgba(98, 200, 150, 0.26);
   --lp-accent-ink: #081b12;
+  --lp-paper-bg: #d4f3e2;
+  --lp-paper-bg-2: #b9e8ce;
+  --lp-paper-ink: #0b2619;
+  --lp-paper-muted: #295942;
+  --lp-paper-border: rgba(24, 92, 58, 0.2);
+  --lp-tape-bg: rgba(114, 212, 164, 0.86);
+  --lp-tape-ink: #071e13;
 }
 
 .lp-surface[data-tone="cyan"] {
@@ -125,8 +184,15 @@
   --lp-accent: #55cae0;
   --lp-border: rgba(85, 202, 224, 0.36);
   --lp-accent-soft: rgba(85, 202, 224, 0.15);
-  --lp-accent-glow: rgba(85, 202, 224, 0.24);
+  --lp-accent-glow: rgba(85, 202, 224, 0.26);
   --lp-accent-ink: #07191e;
+  --lp-paper-bg: #d3f2f8;
+  --lp-paper-bg-2: #b6e6f0;
+  --lp-paper-ink: #0a2229;
+  --lp-paper-muted: #275563;
+  --lp-paper-border: rgba(22, 86, 104, 0.2);
+  --lp-tape-bg: rgba(102, 210, 232, 0.86);
+  --lp-tape-ink: #061c22;
 }
 
 .lp-surface[data-tone="plum"] {
@@ -135,8 +201,15 @@
   --lp-accent: #b194f2;
   --lp-border: rgba(177, 148, 242, 0.38);
   --lp-accent-soft: rgba(177, 148, 242, 0.16);
-  --lp-accent-glow: rgba(177, 148, 242, 0.25);
+  --lp-accent-glow: rgba(177, 148, 242, 0.27);
   --lp-accent-ink: #140d24;
+  --lp-paper-bg: #e8dffb;
+  --lp-paper-bg-2: #d6c6f6;
+  --lp-paper-ink: #1d1433;
+  --lp-paper-muted: #4b3a72;
+  --lp-paper-border: rgba(74, 48, 128, 0.22);
+  --lp-tape-bg: rgba(186, 158, 245, 0.88);
+  --lp-tape-ink: #170e2b;
 }
 
 .lp-surface[data-tone="cream"] {
@@ -145,8 +218,15 @@
   --lp-accent: #dec9a4;
   --lp-border: rgba(222, 201, 164, 0.36);
   --lp-accent-soft: rgba(222, 201, 164, 0.15);
-  --lp-accent-glow: rgba(222, 201, 164, 0.22);
+  --lp-accent-glow: rgba(222, 201, 164, 0.24);
   --lp-accent-ink: #1c170f;
+  --lp-paper-bg: #f7f1e3;
+  --lp-paper-bg-2: #ece2cc;
+  --lp-paper-ink: #221d14;
+  --lp-paper-muted: #5c5240;
+  --lp-paper-border: rgba(82, 70, 48, 0.2);
+  --lp-tape-bg: rgba(232, 217, 188, 0.88);
+  --lp-tape-ink: #1e1910;
 }
 
 .lp-surface[data-tone="slate"] {
@@ -155,15 +235,25 @@
   --lp-accent: #9ab0c7;
   --lp-border: rgba(154, 176, 199, 0.34);
   --lp-accent-soft: rgba(154, 176, 199, 0.14);
-  --lp-accent-glow: rgba(154, 176, 199, 0.22);
+  --lp-accent-glow: rgba(154, 176, 199, 0.24);
   --lp-accent-ink: #0e141b;
+  --lp-paper-bg: #e1e8f0;
+  --lp-paper-bg-2: #cdd8e4;
+  --lp-paper-ink: #141c26;
+  --lp-paper-muted: #425266;
+  --lp-paper-border: rgba(46, 62, 82, 0.2);
+  --lp-tape-bg: rgba(168, 188, 209, 0.86);
+  --lp-tape-ink: #101720;
 }
 
-/* Typography Sizes */
+/* ==========================================================================
+   TYPOGRAPHY SCALES & ALIGNMENT
+   ========================================================================== */
+
 .lp-surface[data-size="sm"] {
-  --lp-title-size: 14px;
+  --lp-title-size: 13.5px;
   --lp-note-size: 11.5px;
-  --lp-kicker-size: 9.5px;
+  --lp-kicker-size: 9px;
 }
 
 .lp-surface[data-size="md"] {
@@ -184,8 +274,140 @@
   --lp-kicker-size: 11.5px;
 }
 
-/* Style Variants */
-/* 1. Card (default): glowing left accent bar + structured body */
+.lp-surface[data-align="center"] .lp-header-block {
+  align-items: center;
+  text-align: center;
+}
+
+.lp-surface[data-align="center"] .lp-title-row {
+  justify-content: center;
+}
+
+.lp-surface[data-align="center"] .lp-note-para {
+  text-align: center;
+}
+
+.lp-surface[data-align="right"] .lp-header-block {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.lp-surface[data-align="right"] .lp-title-row {
+  justify-content: flex-end;
+}
+
+.lp-surface[data-align="right"] .lp-note-para {
+  text-align: right;
+}
+
+/* ==========================================================================
+   FRAMELESS OUTER NODE SUPPRESSION (NODES 2.0 & CLASSIC)
+   Completely removes the ComfyUI node box, header, "zf-prompt-palette" badge,
+   and all intermediate DOM widget borders/rings for canvas-native themes
+   (text, tape, sticky, pill, bookmark).
+   ========================================================================== */
+
+.lg-node.lp-vue-frameless,
+.lg-node:has(.lp-surface[data-frameless="true"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  overflow: visible !important;
+}
+
+/* Strip every intermediate ComfyUI Vue wrapper div between .lg-node and .lp-surface */
+.lg-node.lp-vue-frameless *:has(.lp-surface[data-frameless="true"]),
+.lg-node:has(.lp-surface[data-frameless="true"]) *:has(.lp-surface[data-frameless="true"]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  overflow: visible !important;
+}
+
+/* Hide node header, title bar, and package/ID badges ("zf-prompt-palette", etc.) */
+.lg-node.lp-vue-frameless .lg-node-header,
+.lg-node:has(.lp-surface[data-frameless="true"]) .lg-node-header,
+.lg-node.lp-vue-frameless [class*="badge"],
+.lg-node:has(.lp-surface[data-frameless="true"]) [class*="badge"],
+.lg-node.lp-vue-frameless [data-testid*="badge"],
+.lg-node:has(.lp-surface[data-frameless="true"]) [data-testid*="badge"],
+.lg-node.lp-vue-frameless > :not(:has(.lp-surface)):not([class*="resize"]):not([data-testid*="resize"]),
+.lg-node:has(.lp-surface[data-frameless="true"]) > :not(:has(.lp-surface)):not([class*="resize"]):not([data-testid*="resize"]) {
+  display: none !important;
+}
+
+/* Keep resize handle invisible at rest, subtle on hover/selection */
+.lg-node.lp-vue-frameless [class*="resize"],
+.lg-node:has(.lp-surface[data-frameless="true"]) [class*="resize"],
+.lg-node.lp-vue-frameless [data-testid*="resize"],
+.lg-node:has(.lp-surface[data-frameless="true"]) [data-testid*="resize"] {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.lg-node.lp-vue-frameless:hover [class*="resize"],
+.lg-node:has(.lp-surface[data-frameless="true"]):hover [class*="resize"],
+.lg-node.lp-vue-frameless.selected [class*="resize"],
+.lg-node:has(.lp-surface[data-frameless="true"]).selected [class*="resize"],
+.lg-node.lp-vue-frameless[data-selected="true"] [class*="resize"],
+.lg-node:has(.lp-surface[data-frameless="true"])[data-selected="true"] [class*="resize"] {
+  opacity: 0.7;
+}
+
+.lg-node.lp-vue-frameless.selected,
+.lg-node:has(.lp-surface[data-frameless="true"]).selected,
+.lg-node.lp-vue-frameless[data-selected="true"],
+.lg-node:has(.lp-surface[data-frameless="true"])[data-selected="true"] {
+  outline: 1px dashed rgba(255, 255, 255, 0.3) !important;
+  outline-offset: 3px;
+}
+
+/* Base frameless surface resets (themes below paint their own silhouette) */
+.lp-surface[data-frameless="true"] {
+  background: transparent;
+  border: 0;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.lp-surface[data-frameless="true"]:hover,
+.lp-surface[data-frameless="true"]:focus-within {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.lp-surface[data-frameless="true"] .lp-view {
+  cursor: grab;
+}
+
+.lp-surface[data-frameless="true"] .lp-view:active {
+  cursor: grabbing;
+}
+
+.lp-surface[data-frameless="true"] .lp-title,
+.lp-surface[data-frameless="true"] .lp-note {
+  user-select: none;
+}
+
+/* ==========================================================================
+   THEME 1: CARD (Studio Dark Card — default)
+   ========================================================================== */
+
 .lp-surface[data-variant="card"]::before {
   content: "";
   position: absolute;
@@ -194,16 +416,292 @@
   bottom: 0;
   width: 4px;
   background: var(--lp-accent);
-  box-shadow: 0 0 12px var(--lp-accent-glow);
+  box-shadow: 0 0 14px var(--lp-accent-glow);
   pointer-events: none;
 }
 
-/* 2. Banner: bold stage/workflow landmark header */
+.lp-surface[data-variant="card"][data-orientation="vertical"][data-editing="false"]::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: auto;
+  height: 4px;
+}
+
+/* ==========================================================================
+   THEME 2: TAPE (Washi / Masking Tape — jagged torn edges, translucent sheen)
+   ========================================================================== */
+
+.lp-surface[data-variant="tape"][data-editing="false"] {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.36));
+  transform: rotate(-0.65deg);
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"]:hover,
+.lp-surface[data-variant="tape"][data-editing="false"]:focus-within {
+  transform: rotate(0deg);
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-view {
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 2px,
+      transparent 2px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(0, 0, 0, 0.05) 100%),
+    var(--lp-tape-bg);
+  color: var(--lp-tape-ink);
+  justify-content: center;
+  padding: 11px 42px 11px 22px;
+  /* Torn serrated left & right tape ends */
+  clip-path: polygon(
+    0% 0%, 100% 0%,
+    calc(100% - 6px) 10%, 100% 20%, calc(100% - 5px) 32%, 100% 44%,
+    calc(100% - 6px) 56%, 100% 68%, calc(100% - 5px) 80%, 100% 90%, calc(100% - 6px) 100%,
+    6px 100%,
+    0% 90%, 5px 80%, 0% 68%, 6px 56%, 0% 44%, 5px 32%, 0% 20%, 6px 10%
+  );
+}
+
+.lp-surface[data-variant="tape"][data-orientation="vertical"][data-editing="false"] {
+  transform: rotate(0.6deg);
+}
+
+.lp-surface[data-variant="tape"][data-orientation="vertical"][data-editing="false"]:hover {
+  transform: rotate(0deg);
+}
+
+.lp-surface[data-variant="tape"][data-orientation="vertical"][data-editing="false"] .lp-view {
+  padding: 20px 10px 38px 10px;
+  /* Torn serrated top & bottom tape ends */
+  clip-path: polygon(
+    0% 6px, 12% 0%, 24% 6px, 36% 0%, 48% 5px, 60% 0%, 72% 6px, 84% 0%, 94% 5px, 100% 0%,
+    100% calc(100% - 6px),
+    88% 100%, 76% calc(100% - 5px), 64% 100%, 52% calc(100% - 6px),
+    40% 100%, 28% calc(100% - 5px), 16% 100%, 6% calc(100% - 6px), 0% 100%
+  );
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-title,
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-title-icon,
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-note strong {
+  color: var(--lp-tape-ink);
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-kicker,
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-note {
+  color: var(--lp-tape-ink);
+  opacity: 0.86;
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-kicker-dot,
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-note-bullet {
+  background: var(--lp-tape-ink);
+  box-shadow: none;
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-code,
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-note-step {
+  color: var(--lp-tape-ink);
+  background: rgba(0, 0, 0, 0.12);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-check-box {
+  border-color: rgba(0, 0, 0, 0.45);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.lp-surface[data-variant="tape"][data-editing="false"] .lp-check-btn[aria-checked="true"] .lp-check-box {
+  background: var(--lp-tape-ink);
+  border-color: var(--lp-tape-ink);
+  color: var(--lp-paper-bg);
+}
+
+/* ==========================================================================
+   THEME 3: STICKY (Tactile Folded-Corner Sticky Note)
+   ========================================================================== */
+
+.lp-surface[data-variant="sticky"][data-editing="false"] {
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.36));
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-view {
+  position: relative;
+  border-radius: 3px 3px 0 3px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.065) 0px, rgba(0, 0, 0, 0.065) 18px, transparent 18px),
+    linear-gradient(155deg, var(--lp-paper-bg) 0%, var(--lp-paper-bg-2) 100%);
+  color: var(--lp-paper-ink);
+  padding: 22px 38px 18px 18px;
+  /* Dog-ear bottom-right corner cut */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+}
+
+/* Realistic folded corner flap on Sticky Note */
+.lp-surface[data-variant="sticky"][data-editing="false"]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.35) 50%, transparent 50%);
+  border-top-left-radius: 3px;
+  box-shadow: -2px -2px 5px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-title,
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-title-icon,
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-note strong {
+  color: var(--lp-paper-ink);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-kicker,
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-note {
+  color: var(--lp-paper-muted);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-kicker-dot,
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-note-bullet {
+  background: var(--lp-paper-ink);
+  box-shadow: none;
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-code,
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-note-step {
+  color: var(--lp-paper-ink);
+  background: rgba(0, 0, 0, 0.08);
+  border-color: var(--lp-paper-border);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-callout {
+  border-left-color: var(--lp-paper-ink);
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--lp-paper-ink);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-divider {
+  background: var(--lp-paper-border);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-check-box {
+  border-color: var(--lp-paper-muted);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.lp-surface[data-variant="sticky"][data-editing="false"] .lp-check-btn[aria-checked="true"] .lp-check-box {
+  background: var(--lp-paper-ink);
+  border-color: var(--lp-paper-ink);
+  color: var(--lp-paper-bg);
+}
+
+/* ==========================================================================
+   THEME 4: PILL (Compact Floating Capsule Tag)
+   ========================================================================== */
+
+.lp-surface[data-variant="pill"][data-editing="false"] {
+  justify-content: center;
+  align-items: stretch;
+}
+
+.lp-surface[data-variant="pill"][data-editing="false"] .lp-view {
+  flex: 0 1 auto;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 9px 40px 9px 18px;
+  background:
+    radial-gradient(110% 140% at 0% 50%, var(--lp-accent-soft) 0%, transparent 72%),
+    linear-gradient(180deg, var(--lp-bg-elev) 0%, var(--lp-bg) 100%);
+  border: 1.5px solid var(--lp-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 18px var(--lp-accent-soft),
+    0 6px 16px rgba(0, 0, 0, 0.34);
+}
+
+.lp-surface[data-variant="pill"][data-orientation="vertical"][data-editing="false"] .lp-view {
+  flex: 1 1 auto;
+  padding: 18px 10px 40px 10px;
+}
+
+.lp-surface[data-variant="pill"][data-editing="false"] .lp-header-block {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-surface[data-variant="pill"][data-editing="false"] .lp-kicker-row {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--lp-accent-soft);
+  border: 1px solid var(--lp-border);
+}
+
+.lp-surface[data-variant="pill"][data-editing="false"] .lp-note {
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   THEME 5: BOOKMARK (Swallowtail Ribbon + Workflow Jump Hub)
+   ========================================================================== */
+
+.lp-surface[data-variant="bookmark"][data-editing="false"] {
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.4));
+}
+
+.lp-surface[data-variant="bookmark"][data-editing="false"] .lp-view {
+  justify-content: center;
+  padding: 12px 54px 12px 18px;
+  background:
+    linear-gradient(90deg, var(--lp-accent) 0px, var(--lp-accent) 6px, transparent 6px),
+    linear-gradient(100deg, var(--lp-accent-soft) 0%, transparent 62%),
+    linear-gradient(180deg, var(--lp-bg-elev) 0%, var(--lp-bg) 100%);
+  border-top: 1px solid var(--lp-border);
+  border-bottom: 1px solid var(--lp-border);
+  border-radius: 6px 0 0 6px;
+  /* Swallowtail notched ribbon tail on the right */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);
+}
+
+.lp-surface[data-variant="bookmark"][data-orientation="vertical"][data-editing="false"] .lp-view {
+  padding: 18px 12px 46px 12px;
+  background:
+    linear-gradient(180deg, var(--lp-accent) 0px, var(--lp-accent) 6px, transparent 6px),
+    linear-gradient(180deg, var(--lp-accent-soft) 0%, transparent 62%),
+    linear-gradient(180deg, var(--lp-bg-elev) 0%, var(--lp-bg) 100%);
+  border-top: none;
+  border-bottom: none;
+  border-left: 1px solid var(--lp-border);
+  border-right: 1px solid var(--lp-border);
+  border-radius: 6px 6px 0 0;
+  /* Swallowtail notched ribbon tail on the bottom */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 16px), 0 100%);
+}
+
+.lp-surface[data-variant="bookmark"][data-editing="false"] .lp-action-bar {
+  right: 20px;
+}
+
+.lp-surface[data-variant="bookmark"][data-orientation="vertical"][data-editing="false"] .lp-action-bar {
+  right: 6px;
+  top: 10px;
+}
+
+/* ==========================================================================
+   THEME 6: BANNER (Architectural Stage Header)
+   ========================================================================== */
+
 .lp-surface[data-variant="banner"] {
   background:
-    linear-gradient(90deg, var(--lp-accent-soft) 0%, transparent 65%),
+    linear-gradient(95deg, var(--lp-accent-soft) 0%, transparent 62%),
     linear-gradient(180deg, var(--lp-bg-elev) 0%, var(--lp-bg) 100%);
-  border-width: 1px;
 }
 
 .lp-surface[data-variant="banner"]::before {
@@ -214,40 +712,36 @@
   bottom: 0;
   width: 5px;
   background: var(--lp-accent);
-  box-shadow: 0 0 14px var(--lp-accent-glow);
+  box-shadow: 0 0 16px var(--lp-accent-glow);
   pointer-events: none;
+}
+
+.lp-surface[data-variant="banner"][data-orientation="vertical"][data-editing="false"]::before {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: auto;
+  width: auto;
+  height: 5px;
 }
 
 .lp-surface[data-variant="banner"] .lp-view {
   justify-content: center;
-  padding: 12px 40px 12px 18px;
+  padding: 13px 54px 13px 20px;
 }
 
 .lp-surface[data-variant="banner"] .lp-note {
-  margin-top: 4px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--lp-border-soft);
 }
 
-/* 3. Sticky: warm top-ribbon note */
-.lp-surface[data-variant="sticky"] {
-  background:
-    linear-gradient(180deg, var(--lp-accent-soft) 0%, transparent 44px),
-    linear-gradient(180deg, var(--lp-bg-elev) 0%, var(--lp-bg) 100%);
-}
+/* ==========================================================================
+   THEME 7: MINIMAL (Quiet Editorial Hairline)
+   ========================================================================== */
 
-.lp-surface[data-variant="sticky"]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: var(--lp-accent);
-  pointer-events: none;
-}
-
-/* 4. Minimal: quiet editorial typography */
 .lp-surface[data-variant="minimal"] {
-  background: rgba(18, 20, 24, 0.92);
+  background: rgba(17, 19, 24, 0.9);
   border-color: var(--lp-border-soft);
   box-shadow: none;
 }
@@ -255,31 +749,34 @@
 .lp-surface[data-variant="minimal"]:hover,
 .lp-surface[data-variant="minimal"]:focus-within {
   border-color: var(--lp-border);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
-/* 5. Text: frameless floating typography (no node box) */
+/* ==========================================================================
+   THEME 8: TEXT (Truly Box-Free Floating Canvas Typography)
+   ========================================================================== */
+
 .lp-surface[data-variant="text"][data-editing="false"] {
   background: transparent;
-  border-color: transparent;
-  border-radius: 8px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
   box-shadow: none;
 }
 
 .lp-surface[data-variant="text"][data-editing="false"]:hover,
 .lp-surface[data-variant="text"][data-editing="false"]:focus-within {
-  background: rgba(15, 17, 21, 0.22);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
   box-shadow: none;
 }
 
 .lp-surface[data-variant="text"] .lp-view {
-  padding: 6px 36px 6px 8px;
+  padding: 4px 48px 4px 6px;
 }
 
 .lp-surface[data-variant="text"] .lp-title {
   color: var(--lp-accent);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.58), 0 1px 2px rgba(0, 0, 0, 0.72);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.68), 0 1px 2px rgba(0, 0, 0, 0.85);
 }
 
 .lp-surface[data-variant="text"][data-empty-title="true"] .lp-title {
@@ -288,7 +785,7 @@
 
 .lp-surface[data-variant="text"] .lp-kicker,
 .lp-surface[data-variant="text"] .lp-note {
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.78);
 }
 
 .lp-surface[data-variant="text"] .lp-kicker {
@@ -299,44 +796,61 @@
   color: var(--lp-text);
 }
 
-/* Nodes 2.0 outer node box suppression when LabelPal is in Text mode */
-.lg-node.lp-vue-frameless,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]) {
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
+/* ==========================================================================
+   VERTICAL ORIENTATION (Book-Spine / Rack Labels)
+   ========================================================================== */
+
+.lp-surface[data-orientation="vertical"][data-editing="false"] .lp-view {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 14px 10px 38px 10px;
 }
 
-.lg-node.lp-vue-frameless:hover,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]):hover,
-.lg-node.lp-vue-frameless.selected,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]).selected,
-.lg-node.lp-vue-frameless[data-selected="true"],
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"])[data-selected="true"] {
-  border-color: rgba(255, 255, 255, 0.2) !important;
+.lp-surface[data-orientation="vertical"][data-editing="false"] .lp-header-block {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
 }
 
-.lg-node.lp-vue-frameless .lg-node-header,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]) .lg-node-header {
-  opacity: 0;
-  transition: opacity 140ms ease;
+.lp-surface[data-orientation="vertical"][data-editing="false"] .lp-title-row {
+  flex-direction: row;
+  align-items: center;
 }
 
-.lg-node.lp-vue-frameless:hover .lg-node-header,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]):hover .lg-node-header,
-.lg-node.lp-vue-frameless.selected .lg-node-header,
-.lg-node:has(.lp-surface[data-variant="text"][data-editing="false"]).selected .lg-node-header {
-  opacity: 0.85;
+.lp-surface[data-orientation="vertical"][data-editing="false"] .lp-note {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  max-height: 100%;
+  overflow: hidden;
 }
 
-/* View Mode Layout */
+.lp-surface[data-orientation="vertical"][data-editing="false"] .lp-action-bar {
+  top: auto;
+  bottom: 6px;
+  right: 50%;
+  transform: translateX(50%);
+}
+
+/* ==========================================================================
+   VIEW MODE CONTENT & TYPOGRAPHY
+   ========================================================================== */
+
 .lp-view {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 13px 38px 13px 16px;
+  padding: 14px 54px 14px 18px;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -355,10 +869,11 @@
 }
 
 .lp-kicker-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .lp-kicker-dot {
@@ -382,12 +897,31 @@
   white-space: nowrap;
 }
 
+.lp-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.lp-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--lp-accent);
+  flex: 0 0 auto;
+}
+
+.lp-title-icon[hidden] {
+  display: none;
+}
+
 .lp-title {
   margin: 0;
   font-size: var(--lp-title-size);
   font-weight: 700;
   letter-spacing: -0.015em;
-  line-height: 1.26;
+  line-height: 1.24;
   color: var(--lp-text);
   overflow-wrap: anywhere;
   user-select: text;
@@ -401,7 +935,7 @@
 
 /* Rich Supporting Note Blocks */
 .lp-note {
-  margin-top: 8px;
+  margin-top: 9px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -463,10 +997,90 @@
   flex: 0 0 auto;
 }
 
+/* Interactive View-Mode Checklists */
+.lp-check-btn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 1px 2px;
+  margin: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.lp-check-btn:hover .lp-check-box {
+  border-color: var(--lp-accent);
+}
+
+.lp-check-btn:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 1px;
+}
+
+.lp-check-box {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1.5px solid var(--lp-border);
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--lp-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.lp-check-box svg {
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.lp-check-btn[aria-checked="true"] .lp-check-box {
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
+}
+
+.lp-check-btn[aria-checked="true"] .lp-check-box svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lp-check-btn[aria-checked="true"] .lp-note-item-text {
+  text-decoration: line-through;
+  opacity: 0.62;
+}
+
 .lp-note-item-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.lp-callout {
+  margin: 2px 0;
+  padding: 5px 9px;
+  border-left: 2.5px solid var(--lp-accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--lp-accent-soft);
+  color: var(--lp-text);
+  font-size: 0.95em;
+}
+
+.lp-divider {
+  border: 0;
+  height: 1px;
+  margin: 3px 0;
+  background: var(--lp-border-soft);
 }
 
 .lp-note strong {
@@ -474,73 +1088,208 @@
   font-weight: 650;
 }
 
+.lp-note em {
+  font-style: italic;
+}
+
+/* Click-to-Copy Inline Code Chips */
 .lp-code {
   display: inline;
   padding: 1px 5px;
   border-radius: 4px;
   font-family: var(--lp-mono);
-  font-size: 0.91em;
+  font-size: 0.9em;
   color: var(--lp-text);
   background: var(--lp-code-bg);
   border: 1px solid var(--lp-border-soft);
   overflow-wrap: anywhere;
-}
-
-/* Floating Quick-Edit Trigger */
-.lp-edit-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 7px;
-  border: 1px solid var(--lp-border-soft);
-  background: rgba(15, 17, 21, 0.72);
-  color: var(--lp-text-dim);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   cursor: pointer;
-  opacity: 0;
-  transform: translateY(-1px);
-  transition: opacity 140ms ease, transform 140ms ease, color 140ms ease, border-color 140ms ease, background-color 140ms ease;
-  z-index: 2;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
-.lp-surface:hover .lp-edit-btn,
-.lp-surface:focus-within .lp-edit-btn,
-.lp-edit-btn:focus-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.lp-surface[data-editing="true"] .lp-edit-btn {
-  display: none;
-}
-
-.lp-edit-btn:hover {
-  color: var(--lp-text);
+.lp-code:hover {
   border-color: var(--lp-accent);
   background: var(--lp-accent-soft);
 }
 
-.lp-edit-btn:active {
-  transform: scale(0.96);
+.lp-code[data-copied="true"] {
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
+  color: var(--lp-accent-ink);
 }
 
-.lp-edit-btn:focus-visible {
+/* ==========================================================================
+   FLOATING QUICK ACTION BAR (Jump Navigator + Quick Edit)
+   ========================================================================== */
+
+.lp-action-bar {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 3;
+  opacity: 0;
+  transform: translateY(-1px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.lp-surface:hover .lp-action-bar,
+.lp-surface:focus-within .lp-action-bar,
+.lp-surface[data-nav-open="true"] .lp-action-bar {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lp-surface[data-editing="true"] .lp-action-bar {
+  display: none;
+}
+
+.lp-icon-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 18, 22, 0.8);
+  color: #e4e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.lp-icon-btn:hover {
+  color: #ffffff;
+  border-color: var(--lp-accent);
+  background: rgba(24, 27, 34, 0.94);
+}
+
+.lp-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.lp-icon-btn:focus-visible {
   outline: 2px solid var(--lp-accent);
   outline-offset: 1px;
 }
 
-/* Inline Editor Mode */
+/* ==========================================================================
+   WORKFLOW BOOKMARK NAVIGATOR POPOVER
+   ========================================================================== */
+
+.lp-nav-popover {
+  position: absolute;
+  top: 36px;
+  right: 7px;
+  width: min(260px, calc(100% - 14px));
+  min-width: 180px;
+  max-height: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #17191e;
+  border: 1px solid var(--lp-border);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  color: var(--lp-text);
+  z-index: 20;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.lp-nav-popover[hidden] {
+  display: none;
+}
+
+.lp-nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lp-text-muted);
+  padding: 2px 4px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lp-nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lp-text);
+  font-family: var(--lp-font);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.lp-nav-item:hover,
+.lp-nav-item:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--lp-border);
+  outline: none;
+}
+
+.lp-nav-item[data-current="true"] {
+  background: var(--lp-accent-soft);
+  border-color: var(--lp-border);
+}
+
+.lp-nav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--lp-nav-dot-color, var(--lp-accent));
+  flex: 0 0 auto;
+}
+
+.lp-nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.lp-nav-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lp-text-muted);
+  flex: 0 0 auto;
+}
+
+.lp-nav-empty {
+  padding: 8px 6px;
+  font-size: 11.5px;
+  color: var(--lp-text-muted);
+  text-align: center;
+}
+
+/* ==========================================================================
+   INLINE EDITOR MODE (Zero-Friction Studio Inspector)
+   ========================================================================== */
+
 .lp-editor {
   display: none;
   flex: 1 1 auto;
   min-height: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   padding: 10px 12px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -568,8 +1317,8 @@
 
 .lp-swatch {
   --lp-swatch-fill: #dfa352;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.22);
@@ -600,7 +1349,7 @@
 .lp-swatch[aria-checked="true"] {
   border-color: #ffffff;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45), 0 0 10px var(--lp-accent-glow);
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 .lp-swatch[aria-checked="true"] svg {
@@ -609,17 +1358,82 @@
 }
 
 .lp-swatch:hover {
-  transform: scale(1.08);
+  transform: scale(1.1);
   border-color: #ffffff;
 }
 
 .lp-swatch:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 .lp-swatch:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
+}
+
+/* Any-Color Picker Wheel + Hex Input */
+.lp-color-picker-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 3px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--lp-border-soft);
+  transition: border-color 120ms ease;
+}
+
+.lp-color-picker-wrap:focus-within,
+.lp-color-picker-wrap[data-active="true"] {
+  border-color: var(--lp-accent);
+}
+
+.lp-color-wheel {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: conic-gradient(#ef6b67, #f28f46, #dfa352, #62c896, #55cae0, #b194f2, #ef6b67);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+
+.lp-color-picker-wrap[data-active="true"] .lp-color-wheel {
+  background: var(--lp-accent);
+  border-color: #ffffff;
+  box-shadow: 0 0 8px var(--lp-accent-glow);
+}
+
+.lp-color-native {
+  position: absolute;
+  inset: -6px;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.lp-hex-input {
+  width: 58px;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--lp-text);
+  font-family: var(--lp-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.lp-hex-input::placeholder {
+  color: var(--lp-text-muted);
+  text-transform: none;
 }
 
 .lp-done-btn {
@@ -657,7 +1471,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .lp-seg-group {
@@ -673,7 +1487,7 @@
 
 .lp-seg-btn {
   min-height: 24px;
-  padding: 0 8px;
+  padding: 0 7px;
   border-radius: 5px;
   border: 1px solid transparent;
   background: transparent;
@@ -681,8 +1495,12 @@
   font-family: var(--lp-font);
   font-size: 11px;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
 }
 
 .lp-seg-btn:hover {
@@ -697,10 +1515,32 @@
 }
 
 .lp-seg-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .lp-seg-btn:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 1px;
+}
+
+.lp-select {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--lp-border-soft);
+  background: rgba(0, 0, 0, 0.34);
+  color: var(--lp-text);
+  font-family: var(--lp-font);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp-select:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lp-select:focus-visible {
   outline: 2px solid var(--lp-accent);
   outline-offset: 1px;
 }
@@ -724,8 +1564,8 @@
 }
 
 .lp-textarea {
-  flex: 1 1 68px;
-  min-height: 58px;
+  flex: 1 1 74px;
+  min-height: 64px;
   padding: 7px 9px;
   font-size: 12px;
   line-height: 1.45;
@@ -759,27 +1599,50 @@
   white-space: nowrap;
 }
 
-/* Narrow container responsiveness down to <280px */
+/* ==========================================================================
+   REDUCED MOTION
+   ========================================================================== */
+
 @media (prefers-reduced-motion: reduce) {
   .lp-surface,
-  .lp-edit-btn,
+  .lp-surface[data-variant="tape"][data-editing="false"],
+  .lp-surface[data-variant="tape"][data-orientation="vertical"][data-editing="false"] {
+    transform: none !important;
+  }
+
+  .lp-surface,
+  .lp-action-bar,
+  .lp-icon-btn,
   .lp-swatch,
   .lp-swatch svg,
   .lp-done-btn,
   .lp-seg-btn,
   .lp-input,
-  .lp-textarea {
+  .lp-textarea,
+  .lp-check-box,
+  .lp-check-box svg,
+  .lp-code {
     transition: none !important;
   }
 }
 
 .wg-reduce-motion .lp-surface,
-.wg-reduce-motion .lp-edit-btn,
+.wg-reduce-motion .lp-surface[data-variant="tape"][data-editing="false"],
+.wg-reduce-motion .lp-surface[data-variant="tape"][data-orientation="vertical"][data-editing="false"] {
+  transform: none !important;
+}
+
+.wg-reduce-motion .lp-surface,
+.wg-reduce-motion .lp-action-bar,
+.wg-reduce-motion .lp-icon-btn,
 .wg-reduce-motion .lp-swatch,
 .wg-reduce-motion .lp-swatch svg,
 .wg-reduce-motion .lp-done-btn,
 .wg-reduce-motion .lp-seg-btn,
 .wg-reduce-motion .lp-input,
-.wg-reduce-motion .lp-textarea {
+.wg-reduce-motion .lp-textarea,
+.wg-reduce-motion .lp-check-box,
+.wg-reduce-motion .lp-check-box svg,
+.wg-reduce-motion .lp-code {
   transition: none !important;
 }

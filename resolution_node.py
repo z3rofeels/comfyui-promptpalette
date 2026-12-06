@@ -1,4 +1,4 @@
-"""Standalone ComfyUI Resolution Selector & Latent Generator node.
+"""ResPal — Standalone ComfyUI Aspect-Ratio & Latent Generator node.
 
 Provides model-aware aspect-ratio presets, orientation swap, predictable
 dimension snapping, and native LATENT generation for SDXL, SD 1.5,
@@ -193,11 +193,11 @@ class PromptPaletteResolutionSelector(_StandaloneResolutionV3Node):
     def define_schema(cls) -> io.Schema:
         schema_kwargs = {
             "node_id": "PromptPaletteResolutionSelector",
-            "display_name": "Resolution Selector",
+            "display_name": "ResPal",
             "category": "PromptPalette",
             "is_output_node": False,
             "description": (
-                "Resolution Selector (by z3rofeels): standalone aspect-ratio picker "
+                "ResPal (by z3rofeels): standalone aspect-ratio picker "
                 "and model-aware empty LATENT generator for SDXL, Flux.1/SD3/Z-Image/"
                 "Anima/Krea 2, Qwen-Image, MOSS-Image/Flux.2, and SD 1.5."
             ),
@@ -263,6 +263,8 @@ class PromptPaletteResolutionSelector(_StandaloneResolutionV3Node):
         }
         if _SCHEMA_SUPPORTS_SEARCH_ALIASES:
             schema_kwargs["search_aliases"] = [
+                "respal",
+                "res pal",
                 "resolution",
                 "aspect ratio",
                 "resolution selector",

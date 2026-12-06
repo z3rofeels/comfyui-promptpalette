@@ -1,9 +1,22 @@
 import { api } from "../../../scripts/api.js";
 import { readEditorPreference, writeEditorPreference } from "../prompt_palette_state.js";
+import { downloadJsonFile } from "../prompt_palette_shared.js";
 import { VirtualCollectionManager } from "../library/virtual_collection.js";
 import { API } from "../prompt_palette_api.js";
 import { createHistoryComparison } from "./history_comparison.js";
-import { historyRefinementSources, reviewHistoryRefinement } from "./history_restore.js";
+import { historyRefinementSources, reviewHistoryRefinement, historyTargetEditor } from "./history_restore.js";
+import {
+  extractGenerationMetadata,
+  buildGenerationMetadataJson,
+  fetchGenerationEnrichment,
+  formatParametersSummary,
+  formatSamplerScheduler,
+  formatCompletePromptInfo,
+  formatA1111Parameters,
+  formatMarkdownSummary,
+  formatLoraList,
+} from "./generation_metadata.js";
+import { mergeLoraIntoPrompt } from "../engine/lora_tags.js";
 import { PresentationScope } from "./sidebar_presentation.js";
 
 const BASE = "/zf-prompt-palette/api/v1/generations";
@@ -301,309 +314,492 @@ export function createGenerationHistory(host, { restore, getNode, onBack } = {})
     try { record = await request(`/${encodeURIComponent(record.id)}`); }
     catch (error) { if (error.status === 404) comparisonView.forget(record.id); report(error); return; }
     if (disposed || !active || getNode?.() !== target || version !== detailSequence) return;
-    detail.replaceChildren(); detail.hidden = false;
 
-    // Header bar
-    const topBar = el("div", "pp-history-detail-header");
-    const backBtn = button("← Back to list", () => { detail.hidden = true; });
-    backBtn.className = "pp-history-btn pp-history-back-btn";
+    const sectionOpen = new Map();
+    const renderDetailBody = (extra = {}) => {
+      if (disposed || !active || getNode?.() !== target || version !== detailSequence) return;
+      const meta = extractGenerationMetadata(record, extra);
+      detail.replaceChildren(); detail.hidden = false;
 
-    const titleWrap = el("div", "pp-history-detail-title-wrap");
-    const title = el("h4", "pp-history-detail-filename", record.image.filename);
-    const badge = el("span", `pp-history-badge pp-badge-${record.provenance}`);
-    badge.textContent = record.provenance === "verified" ? "✓ Verified Prompt Palette" : "Run-Associated Context";
-    titleWrap.append(title, badge);
+      // Header bar
+      const topBar = el("div", "pp-history-detail-header");
+      const backBtn = button("← Back to list", () => { detail.hidden = true; });
+      backBtn.className = "pp-history-btn pp-history-back-btn";
 
-    const topActions = el("div", "pp-history-detail-actions");
-    const favBtn = button(record.favorite ? "★ Favorited" : "☆ Favorite", () => annotate(record, { favorite: !record.favorite }));
-    favBtn.className = "pp-history-btn" + (record.favorite ? " pp-btn-fav-active" : "");
-    const compBtn = compareButton(record);
-    compBtn.className = "pp-history-btn";
-    topActions.append(refineButton(record), refineButton(record, false, true), keeperButton(record), favBtn, compBtn);
-    if (!record.missing) {
-      const openLink = el("a", "pp-history-btn", "Open full image ↗");
-      openLink.href = imageUrl(record.image);
-      openLink.target = "_blank";
-      openLink.rel = "noopener";
-      topActions.append(openLink);
-    }
-    topBar.append(backBtn, titleWrap, topActions);
-    detail.append(topBar);
+      const titleWrap = el("div", "pp-history-detail-title-wrap");
+      const title = el("h4", "pp-history-detail-filename", record.image.filename);
+      const badge = el("span", `pp-history-badge pp-badge-${record.provenance}`);
+      badge.textContent = record.provenance === "verified" ? "✓ Verified Prompt Palette" : "Run-Associated Context";
+      titleWrap.append(title, badge);
 
-    // Main layout container: preview column + info column
-    const layout = el("div", "pp-history-detail-layout");
-
-    // Left column: preview & metadata
-    const leftCol = el("div", "pp-history-detail-preview-col");
-    if (!record.missing) {
-      const imgWrap = el("div", "pp-history-detail-img-wrap");
-      const img = el("img", "pp-history-detail-img");
-      img.src = imageUrl(record.image);
-      img.alt = record.image.filename;
-      imgWrap.append(img);
-      leftCol.append(imgWrap);
-    } else {
-      const missingBox = el("div", "pp-history-missing-box", "Original image file is missing from disk.");
-      leftCol.append(missingBox);
-    }
-
-    const metaCard = el("div", "pp-history-meta-card");
-    const addMetaRow = (lbl, val, copyVal = null) => {
-      if (val == null || val === "") return;
-      const row = el("div", "pp-history-meta-row");
-      row.append(el("span", "pp-history-meta-label", lbl));
-      const valEl = el("span", "pp-history-meta-value", String(val));
-      if (copyVal) {
-        valEl.classList.add("pp-copyable");
-        valEl.title = "Click to copy";
-        valEl.addEventListener("click", async () => {
-          try { await navigator.clipboard.writeText(copyVal); status.textContent = `Copied ${lbl}.`; } catch (e) {}
-        });
+      const topActions = el("div", "pp-history-detail-actions");
+      const favBtn = button(record.favorite ? "★ Favorited" : "☆ Favorite", () => annotate(record, { favorite: !record.favorite }));
+      favBtn.className = "pp-history-btn" + (record.favorite ? " pp-btn-fav-active" : "");
+      const compBtn = compareButton(record);
+      compBtn.className = "pp-history-btn";
+      topActions.append(refineButton(record), refineButton(record, false, true), keeperButton(record), favBtn, compBtn);
+      if (!record.missing) {
+        const openLink = el("a", "pp-history-btn", "Open full image ↗");
+        openLink.href = imageUrl(record.image);
+        openLink.target = "_blank";
+        openLink.rel = "noopener";
+        topActions.append(openLink);
       }
-      row.append(valEl);
-      metaCard.append(row);
-    };
+      topBar.append(backBtn, titleWrap, topActions);
+      detail.append(topBar);
 
-    addMetaRow("Date", record.completed_at ? new Date(record.completed_at).toLocaleString() : null);
-    addMetaRow("Run ID", record.prompt_id ? (record.prompt_id.slice(0, 12) + "…") : null, record.prompt_id);
-    addMetaRow("Output", `Node #${record.output_node_id} (Image ${record.output_index + 1})`);
-    if (record.effective_seed != null) {
-      addMetaRow("Palette seed", record.effective_seed_text ?? record.effective_seed, record.effective_seed_text ?? String(record.effective_seed));
-    }
-    if (record.workflow_hash) {
-      addMetaRow("Workflow", record.workflow_hash.slice(0, 12) + "…", record.workflow_hash);
-    }
-    leftCol.append(metaCard);
-    layout.append(leftCol);
-
-    // Right column: prompts, contexts, and annotations
-    const rightCol = el("div", "pp-history-detail-info-col");
-
-    // If verified: render verified prompt card
-    if (record.provenance === "verified" && record.resolved_positive != null) {
-      const verifiedCard = el("div", "pp-history-section-card pp-history-verified-card");
-      const vHead = el("div", "pp-history-card-header");
-      vHead.append(el("span", "pp-history-card-title", "✓ Verified Palette Output"));
-      verifiedCard.append(vHead);
-
-      // Positive prompt block
-      const posBlock = el("div", "pp-history-prompt-block");
-      const posHead = el("div", "pp-history-prompt-header");
-      posHead.append(el("span", "pp-history-prompt-label", "Positive prompt"));
-      const posActions = el("div", "pp-history-btn-group");
-      const copyPosBtn = button("📋 Copy", async () => {
-        try { await navigator.clipboard.writeText(record.resolved_positive); status.textContent = "Copied verified resolved positive prompt."; } catch (e) { report(e); }
-      });
-      copyPosBtn.className = "pp-history-btn pp-btn-sm";
-      posActions.append(copyPosBtn);
-      if (restore) {
-        const restPosBtn = button("↺ Restore…", async () => {
-          try { await restore({ text: record.resolved_positive, channel: "positive", record, requiresConfirmation: true }); } catch (e) { report(e); }
-        });
-        restPosBtn.className = "pp-history-btn pp-btn-sm";
-        posActions.append(restPosBtn);
+      const layout = el("div", "pp-history-detail-layout");
+      const leftCol = el("div", "pp-history-detail-preview-col");
+      if (!record.missing) {
+        const imgWrap = el("div", "pp-history-detail-img-wrap");
+        const img = el("img", "pp-history-detail-img");
+        img.src = imageUrl(record.image);
+        img.alt = record.image.filename;
+        imgWrap.append(img);
+        leftCol.append(imgWrap);
+      } else {
+        leftCol.append(el("div", "pp-history-missing-box", "Original image file is missing from disk."));
       }
-      posHead.append(posActions);
-      posBlock.append(posHead, el("pre", "pp-history-prompt-text", record.resolved_positive));
-      verifiedCard.append(posBlock);
 
-      // Negative prompt block if present
-      if (typeof record.resolved_negative === "string") {
-        const negBlock = el("div", "pp-history-prompt-block");
-        const negHead = el("div", "pp-history-prompt-header");
-        negHead.append(el("span", "pp-history-prompt-label", "Negative prompt"));
-        const negActions = el("div", "pp-history-btn-group");
-        const copyNegBtn = button("📋 Copy", async () => {
-          try { await navigator.clipboard.writeText(record.resolved_negative); status.textContent = "Copied verified resolved negative prompt."; } catch (e) { report(e); }
-        });
-        copyNegBtn.className = "pp-history-btn pp-btn-sm";
-        negActions.append(copyNegBtn);
-        if (restore) {
-          const restNegBtn = button("↺ Restore…", async () => {
-            try { await restore({ text: record.resolved_negative, channel: "negative", record, requiresConfirmation: true }); } catch (e) { report(e); }
+      const metaCard = el("div", "pp-history-meta-card");
+      const addMetaRow = (lbl, val, copyVal = null) => {
+        if (val == null || val === "") return;
+        const row = el("div", "pp-history-meta-row");
+        row.append(el("span", "pp-history-meta-label", lbl));
+        const valEl = el("span", "pp-history-meta-value", String(val));
+        if (copyVal) {
+          valEl.classList.add("pp-copyable");
+          valEl.title = "Click to copy";
+          valEl.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText(copyVal); status.textContent = `Copied ${lbl}.`; } catch (e) {}
           });
-          restNegBtn.className = "pp-history-btn pp-btn-sm";
-          negActions.append(restNegBtn);
         }
-        negHead.append(negActions);
-        negBlock.append(negHead, el("pre", "pp-history-prompt-text", record.resolved_negative));
-        verifiedCard.append(negBlock);
+        row.append(valEl);
+        metaCard.append(row);
+      };
+
+      addMetaRow("Date", record.completed_at ? new Date(record.completed_at).toLocaleString() : null);
+      addMetaRow("Run ID", record.prompt_id ? (record.prompt_id.slice(0, 12) + "…") : null, record.prompt_id);
+      addMetaRow("Output", `Node #${record.output_node_id} (Image ${record.output_index + 1})`);
+      if (meta.seed != null) addMetaRow("Seed", meta.seed, String(meta.seed));
+      if (meta.resolution) {
+        const dimLabel = [meta.resolution, meta.aspectRatio, meta.megapixels ? `${meta.megapixels} MP` : ""].filter(Boolean).join(" · ");
+        addMetaRow("Dimensions", dimLabel, meta.resolution);
+      }
+      if (meta.fileInfo?.size_bytes) {
+        const kb = meta.fileInfo.size_bytes >= 1024 * 1024
+          ? `${(meta.fileInfo.size_bytes / (1024 * 1024)).toFixed(2)} MB`
+          : `${(meta.fileInfo.size_bytes / 1024).toFixed(1)} KB`;
+        addMetaRow("File", [meta.fileInfo.format, kb].filter(Boolean).join(" · "), meta.imagePath || meta.filename);
+      }
+      if (record.workflow_hash) addMetaRow("Workflow", record.workflow_hash.slice(0, 12) + "…", record.workflow_hash);
+      leftCol.append(metaCard);
+      layout.append(leftCol);
+
+      const rightCol = el("div", "pp-history-detail-info-col");
+
+      const makeSection = (key, heading, { defaultOpen = false, badgeText = "" } = {}) => {
+        const box = el("details", "pp-history-section-card pp-history-collapsible");
+        box.dataset.section = key;
+        box.open = sectionOpen.has(key) ? sectionOpen.get(key) : defaultOpen;
+        box.addEventListener("toggle", () => sectionOpen.set(key, box.open));
+        const sum = el("summary", "pp-history-card-header pp-history-collapsible-summary");
+        const tg = el("div", "pp-history-context-title-group");
+        tg.append(el("span", "pp-history-card-title", heading));
+        if (badgeText) tg.append(el("span", "pp-history-badge", badgeText));
+        sum.append(tg);
+        const body = el("div", "pp-history-collapsible-body");
+        box.append(sum, body);
+        return { box, body };
+      };
+
+      const renderPromptBlock = (labelText, text, channel = "positive", copyDesc = labelText) => {
+        const block = el("div", "pp-history-prompt-block");
+        const headRow = el("div", "pp-history-prompt-header");
+        headRow.append(el("span", "pp-history-prompt-label", labelText));
+        const actions = el("div", "pp-history-btn-group");
+        const copyBtn = button("📋 Copy", async () => {
+          try { await navigator.clipboard.writeText(text); status.textContent = `Copied ${copyDesc}.`; } catch (e) { report(e); }
+        });
+        copyBtn.className = "pp-history-btn pp-btn-sm";
+        actions.append(copyBtn);
+        if (restore) {
+          const restBtn = button("↺ Restore…", async () => {
+            try { await restore({ text, channel, record, requiresConfirmation: true }); } catch (e) { report(e); }
+          });
+          restBtn.className = "pp-history-btn pp-btn-sm";
+          actions.append(restBtn);
+        }
+        headRow.append(actions);
+        block.append(headRow, el("pre", "pp-history-prompt-text", text));
+        return block;
+      };
+
+      const formatLoraTag = item => `<lora:${item.filename || item.name}:${item.modelStrength}${item.clipStrength !== item.modelStrength ? `:${item.clipStrength}` : ""}>`;
+      const addLoraToNodeEditor = itemsToAdd => {
+        try {
+          const node = getNode?.();
+          const editor = historyTargetEditor(node, null, "positive");
+          if (!editor) throw new Error("Choose an editable Prompt Palette editor first.");
+          let nextSource = editor.value;
+          let added = 0, updated = 0, exists = 0, inRule = 0;
+          for (const item of itemsToAdd) {
+            const merged = mergeLoraIntoPrompt(nextSource, item, { dock: true });
+            if (merged.action === "added") { added++; nextSource = merged.next; }
+            else if (merged.action === "updated") { updated++; nextSource = merged.next; }
+            else if (merged.action === "exists") exists++;
+            else if (merged.action === "in-rule") inRule++;
+          }
+          if (nextSource !== editor.value) {
+            editor.focus({ preventScroll: true });
+            editor.__ppPromptTools.apply(nextSource, nextSource.length, nextSource.length);
+            editor.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          if (added || updated) {
+            const parts = [];
+            if (added) parts.push(`added ${added}`);
+            if (updated) parts.push(`updated ${updated}`);
+            status.textContent = `LoRAs ${parts.join(", ")} in prompt & LoRA Deck.`;
+          } else if (inRule) {
+            status.textContent = "LoRA is already referenced in a prompt rule.";
+          } else if (exists) {
+            status.textContent = "LoRA is already in the prompt.";
+          }
+        } catch (err) { report(err); }
+      };
+
+      if (record.provenance !== "verified") {
+        const banner = el("div", "pp-history-banner pp-banner-run-associated");
+        banner.append(
+          el("strong", "", "Run-Associated Context: "),
+          document.createTextNode("Prompts and parameters come from the run that produced this image; a single Prompt Palette image path was not strictly matched.")
+        );
+        rightCol.append(banner);
       }
 
-      // Wildcards used
-      if (record.wildcards_used?.length) {
-        const wcWrap = el("div", "pp-history-wildcards-row");
-        wcWrap.append(el("span", "pp-history-meta-label", "Wildcards:"));
-        const chips = el("div", "pp-history-wildcard-chips");
-        for (const w of record.wildcards_used) {
-          chips.append(el("span", "pp-history-wildcard-chip", w));
-        }
-        wcWrap.append(chips);
-        verifiedCard.append(wcWrap);
+      const exportBar = el("div", "pp-history-btn-group");
+      const a1111Text = formatA1111Parameters(meta);
+      if (a1111Text) {
+        const b = button("📋 Copy A1111", async () => {
+          try { await navigator.clipboard.writeText(a1111Text); status.textContent = "Copied A1111 parameters."; } catch (e) { report(e); }
+        });
+        b.className = "pp-history-btn pp-btn-sm";
+        exportBar.append(b);
       }
-      rightCol.append(verifiedCard);
-    } else {
-      // Run-associated banner
-      const banner = el("div", "pp-history-banner pp-banner-run-associated");
-      banner.append(
-        el("strong", "", "Run-Associated Context: "),
-        document.createTextNode("This result has run-associated context. Participating Prompt Palette nodes are shown below; a specific image-to-prompt mapping was not proven.")
-      );
-      rightCol.append(banner);
-    }
+      const fullInfoText = formatCompletePromptInfo(meta);
+      if (fullInfoText) {
+        const b = button("📋 Copy Full Info", async () => {
+          try { await navigator.clipboard.writeText(fullInfoText); status.textContent = "Copied complete prompt info."; } catch (e) { report(e); }
+        });
+        b.className = "pp-history-btn pp-btn-sm";
+        exportBar.append(b);
+      }
+      const mdText = formatMarkdownSummary(meta);
+      if (mdText) {
+        const b = button("📋 Copy Markdown", async () => {
+          try { await navigator.clipboard.writeText(mdText); status.textContent = "Copied Markdown summary."; } catch (e) { report(e); }
+        });
+        b.className = "pp-history-btn pp-btn-sm";
+        exportBar.append(b);
+      }
+      if (meta.hasWorkflow) {
+        const wfObj = meta.workflow || meta.promptGraph;
+        const b = button("📋 Copy Workflow", async () => {
+          try { await navigator.clipboard.writeText(JSON.stringify(wfObj, null, 2)); status.textContent = "Copied workflow JSON."; } catch (e) { report(e); }
+        });
+        b.className = "pp-history-btn pp-btn-sm";
+        exportBar.append(b);
+      }
+      if (exportBar.childNodes.length) rightCol.append(exportBar);
 
-    // Authored Contexts
-    const contexts = record.contexts || [];
-    if (contexts.length) {
-      const authTitle = el("div", "pp-history-section-title", "Participating Node Contexts");
-      rightCol.append(authTitle);
-
-      for (const ctx of contexts) {
-        const ctxCard = el("div", "pp-history-section-card pp-history-node-card");
-        const cHead = el("div", "pp-history-card-header");
-        const cTitleGroup = el("div", "pp-history-context-title-group");
-        const nodeTitle = ctx.title || `${ctx.node_type || "Prompt Palette"} #${ctx.node_id}`;
-        cTitleGroup.append(el("span", "pp-history-card-title", nodeTitle));
-        if (ctx.channel_role) {
-          const roleBadge = el("span", `pp-history-role-badge pp-role-${ctx.channel_role}`);
-          roleBadge.textContent = ctx.channel_role === "positive" ? "Positive conditioning" : ctx.channel_role === "negative" ? "Negative conditioning" : ctx.channel_role;
-          cTitleGroup.append(roleBadge);
+      const renderDiffBlock = (labelText, diff) => {
+        const block = el("div", "pp-history-prompt-block");
+        const headRow = el("div", "pp-history-prompt-header");
+        headRow.append(el("span", "pp-history-prompt-label", `${labelText} (+${diff.additions} / −${diff.removals})`));
+        const pre = el("pre", "pp-history-prompt-text pp-history-diff-pre");
+        for (const part of diff.parts) {
+          if (part.type === "equal") pre.append(document.createTextNode(part.text));
+          else if (part.type === "add") pre.append(el("ins", "", part.text));
+          else if (part.type === "remove") pre.append(el("del", "", part.text));
         }
-        cHead.append(cTitleGroup);
-        if (ctx.seed != null) {
-          cHead.append(el("span", "pp-history-seed-badge", `Palette seed: ${ctx.seed_text ?? ctx.seed}`));
-        }
-        ctxCard.append(cHead);
+        block.append(headRow, pre);
+        return block;
+      };
 
-        // Wildcards in this node
-        if (ctx.wildcards_used?.length) {
+      // 1. Prompts & Expansion (Unified: Final Resolved, Original Raw, Diff, Negative)
+      if (meta.resolvedPositive || meta.authoredPositive || meta.resolvedNegative || meta.authoredNegative || meta.isMultiBatch) {
+        const { box, body } = makeSection("main-prompt", "Prompts & Expansion", {
+          defaultOpen: true,
+          badgeText: meta.promptsDiffer ? "Raw ≠ Final" : "",
+        });
+        if (meta.resolvedPositive) {
+          body.append(renderPromptBlock("Final Resolved Positive", meta.resolvedPositive, "positive", "resolved positive prompt"));
+        }
+        if (meta.encodedPositive && meta.encodedPositive !== meta.resolvedPositive) {
+          body.append(renderPromptBlock("Encoded CLIP Positive", meta.encodedPositive, "positive", "encoded CLIP text"));
+        }
+        if (meta.authoredPositive) {
+          body.append(renderPromptBlock("Original Raw Positive", meta.authoredPositive, "positive", "original positive prompt"));
+        }
+        if (meta.positiveDiff) {
+          body.append(renderDiffBlock("Positive Expansion Diff", meta.positiveDiff));
+        }
+        if (meta.isMultiBatch && !meta.resolvedPositive) {
+          body.append(el("p", "pp-history-note", `Multi-prompt Combinatorial batch (${meta.batchCount ?? "multiple"} prompts). Individual image-to-row prompt attribution is not inferred.`));
+        }
+        if (meta.resolvedNegative) {
+          body.append(renderPromptBlock("Final Resolved Negative", meta.resolvedNegative, "negative", "resolved negative prompt"));
+        }
+        if (meta.authoredNegative) {
+          body.append(renderPromptBlock("Original Raw Negative", meta.authoredNegative, "negative", "original negative prompt"));
+        }
+        if (meta.negativeDiff) {
+          body.append(renderDiffBlock("Negative Expansion Diff", meta.negativeDiff));
+        }
+        rightCol.append(box);
+      }
+
+      // 2. Basic Generation Info (Default Expanded)
+      if (meta.basicParameterEntries.length) {
+        const { box, body } = makeSection("basic-info", "Basic Generation Info", {
+          defaultOpen: true,
+          badgeText: String(meta.basicParameterEntries.length),
+        });
+        const grid = el("div", "pp-history-meta-card");
+        for (const p of meta.basicParameterEntries) {
+          const row = el("div", "pp-history-meta-row");
+          row.append(el("span", "pp-history-meta-label", p.label));
+          const valEl = el("span", "pp-history-meta-value pp-copyable", p.value);
+          valEl.title = `Click to copy ${p.label}`;
+          valEl.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText(p.copyValue); status.textContent = `Copied ${p.label}.`; } catch (e) {}
+          });
+          row.append(valEl);
+          grid.append(row);
+        }
+        const samplerSched = formatSamplerScheduler(meta);
+        if (samplerSched) {
+          const btnRow = el("div", "pp-history-btn-group");
+          const copySS = button("📋 Copy sampler & scheduler", async () => {
+            try { await navigator.clipboard.writeText(samplerSched); status.textContent = "Copied sampler & scheduler."; } catch (e) { report(e); }
+          });
+          copySS.className = "pp-history-btn pp-btn-sm";
+          btnRow.append(copySS);
+          body.append(btnRow);
+        }
+        body.append(grid);
+        rightCol.append(box);
+      }
+
+      // 3. LoRAs (Default Expanded when LoRAs exist)
+      if (meta.loras.length) {
+        const { box, body } = makeSection("loras", "LoRAs", {
+          defaultOpen: true,
+          badgeText: String(meta.loras.length),
+        });
+        const topBtns = el("div", "pp-history-btn-group");
+        const allTags = formatLoraList(meta.loras, "tags");
+        const allDock = formatLoraList(meta.loras, "dock");
+        const copyAll = button("📋 Copy all tags", async () => {
+          try { await navigator.clipboard.writeText(allTags); status.textContent = "Copied LoRA tags."; } catch (e) { report(e); }
+        });
+        copyAll.className = "pp-history-btn pp-btn-sm";
+        const copyDock = button("📋 Copy Dock block", async () => {
+          try { await navigator.clipboard.writeText(allDock); status.textContent = "Copied LoRA dock block."; } catch (e) { report(e); }
+        });
+        copyDock.className = "pp-history-btn pp-btn-sm";
+        topBtns.append(copyAll, copyDock);
+        if (getNode) {
+          const addAll = button(meta.loras.length > 1 ? "+ Add all to Prompt" : "+ Add to Prompt", () => addLoraToNodeEditor(meta.loras));
+          addAll.className = "pp-history-btn pp-btn-sm pp-btn-primary";
+          topBtns.append(addAll);
+        }
+        body.append(topBtns);
+
+        for (const lora of meta.loras) {
+          const row = el("div", "pp-history-lora-row");
+          const infoCol = el("div", "pp-history-lora-info");
+          const strText = lora.modelStrength === lora.clipStrength
+            ? `Strength ${lora.modelStrength}`
+            : `Model ${lora.modelStrength} · CLIP ${lora.clipStrength}`;
+          const nameLine = el("strong", "pp-history-card-title", String(lora.filename || lora.name).split(/[\\/]/).pop());
+          const spatialNote = lora.spatial ? ` · Box #${lora.boxIndex || "?"}` : "";
+          const metaLine = el("small", "pp-history-note", `${strText} · ${lora.status}${spatialNote}${lora.dynamicSelection ? " · Active variation" : ""}`);
+          infoCol.append(nameLine, metaLine);
+          if (lora.dynamicSelection?.raw) {
+            infoCol.append(el("small", "pp-history-note", `Selected ${formatLoraTag(lora)} from ${lora.dynamicSelection.raw}`));
+          }
+          const btnGroup = el("div", "pp-history-btn-group");
+          if (getNode) {
+            const addBtn = button("+ Add to Prompt", () => addLoraToNodeEditor([lora]));
+            addBtn.className = "pp-history-btn pp-btn-sm pp-btn-primary";
+            btnGroup.append(addBtn);
+          }
+          const copyTagBtn = button("Copy tag", async () => {
+            try { await navigator.clipboard.writeText(formatLoraTag(lora)); status.textContent = `Copied ${formatLoraTag(lora)}.`; } catch (e) { report(e); }
+          });
+          copyTagBtn.className = "pp-history-btn pp-btn-sm";
+          btnGroup.append(copyTagBtn);
+          row.append(infoCol, btnGroup);
+          body.append(row);
+        }
+        rightCol.append(box);
+      }
+
+      // 6. Model & Additional Metadata (Collapsed by default)
+      const modelAndExtra = [
+        ...(meta.model ? [{ label: "Model / Checkpoint", value: meta.model, copyValue: meta.model }] : []),
+        ...(meta.clip ? [{ label: "CLIP", value: meta.clip, copyValue: meta.clip }] : []),
+        ...(meta.vae ? [{ label: "VAE", value: meta.vae, copyValue: meta.vae }] : []),
+        ...meta.additionalParameterEntries.filter(e => !["model", "clip", "vae"].includes(e.key)),
+      ];
+      if (modelAndExtra.length) {
+        const { box, body } = makeSection("model-meta", "Model & Additional Metadata", {
+          defaultOpen: false,
+          badgeText: String(modelAndExtra.length),
+        });
+        const allSummary = formatParametersSummary(meta);
+        if (allSummary) {
+          const copyParamsBtn = button("📋 Copy all parameters", async () => {
+            try { await navigator.clipboard.writeText(allSummary); status.textContent = "Copied all generation parameters."; } catch (e) { report(e); }
+          });
+          copyParamsBtn.className = "pp-history-btn pp-btn-sm";
+          body.append(copyParamsBtn);
+        }
+        const extraCard = el("div", "pp-history-meta-card");
+        for (const p of modelAndExtra) {
+          const row = el("div", "pp-history-meta-row");
+          row.append(el("span", "pp-history-meta-label", p.label));
+          const valEl = el("span", "pp-history-meta-value pp-copyable", p.value);
+          valEl.title = `Click to copy ${p.label}`;
+          valEl.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText(p.copyValue); status.textContent = `Copied ${p.label}.`; } catch (e) {}
+          });
+          row.append(valEl);
+          extraCard.append(row);
+        }
+        body.append(extraCard);
+        rightCol.append(box);
+      }
+
+      // 7. Wildcards & Selections (Collapsed by default)
+      if (meta.selections.length || meta.wildcardsUsed.length || meta.variableEntries.length) {
+        const { box, body } = makeSection("selections", "Wildcards & Selections", {
+          defaultOpen: false,
+          badgeText: String(meta.selections.length || meta.wildcardsUsed.length),
+        });
+        if (meta.wildcardsUsed.length) {
           const wcWrap = el("div", "pp-history-wildcards-row");
           wcWrap.append(el("span", "pp-history-meta-label", "Wildcards:"));
           const chips = el("div", "pp-history-wildcard-chips");
-          for (const w of ctx.wildcards_used) {
-            chips.append(el("span", "pp-history-wildcard-chip", w));
-          }
+          for (const w of meta.wildcardsUsed) chips.append(el("span", "pp-history-wildcard-chip", w));
           wcWrap.append(chips);
-          ctxCard.append(wcWrap);
+          body.append(wcWrap);
         }
-
-        // Resolved prompt for this node if present
-        if (typeof ctx.resolved_prompt === "string") {
-          const resBlock = el("div", "pp-history-prompt-block");
-          const rHead = el("div", "pp-history-prompt-header");
-          rHead.append(el("span", "pp-history-prompt-label", "Resolved positive node context"));
-          const rActions = el("div", "pp-history-btn-group");
-          const copyResBtn = button("📋 Copy resolved", async () => {
-            try { await navigator.clipboard.writeText(ctx.resolved_prompt); status.textContent = "Copied resolved prompt."; } catch (e) { report(e); }
-          });
-          copyResBtn.className = "pp-history-btn pp-btn-sm";
-          rActions.append(copyResBtn);
-          if (restore) {
-            const restResBtn = button("↺ Restore resolved…", async () => {
-              try { await restore({ text: ctx.resolved_prompt, channel: "positive", record, context: ctx, requiresConfirmation: true }); } catch (e) { report(e); }
-            });
-            restResBtn.className = "pp-history-btn pp-btn-sm";
-            rActions.append(restResBtn);
-          }
-          rHead.append(rActions);
-          resBlock.append(rHead, el("pre", "pp-history-prompt-text", ctx.resolved_prompt));
-          ctxCard.append(resBlock);
+        if (meta.selections.length) {
+          const selText = meta.selections.map(s => {
+            if (s.kind === "wildcard") return `__${s.mode || ""}${s.name}__ → ${s.chosen || ""}`;
+            if (s.kind === "brace") return `${s.raw || "{choice}"} → ${s.chosen || ""}`;
+            return `${s.open_expr || s.block || "conditional"} → ${s.chosen_expr || s.chosen_tag || ""}`;
+          }).join("\n");
+          body.append(el("pre", "pp-history-prompt-text", selText));
         }
-
-        // Authored prompts
-        for (const [key, channel] of [["authored_positive", "positive"], ["authored_negative", "negative"]]) {
-          if (typeof ctx[key] !== "string") continue;
-          const pBlock = el("div", "pp-history-prompt-block");
-          const pHead = el("div", "pp-history-prompt-header");
-          const labelText = `Authored ${channel} prompt`;
-          pHead.append(el("span", "pp-history-prompt-label", labelText));
-          const pActions = el("div", "pp-history-btn-group");
-          const copyAuthBtn = button(`📋 Copy authored`, async () => {
-            try { await navigator.clipboard.writeText(ctx[key]); status.textContent = `Copied authored ${channel} prompt.`; } catch (e) { report(e); }
-          });
-          copyAuthBtn.className = "pp-history-btn pp-btn-sm";
-          pActions.append(copyAuthBtn);
-          if (restore) {
-            const restAuthBtn = button(`↺ Restore authored…`, async () => {
-              try { await restore({ text: ctx[key], channel, record, context: ctx, requiresConfirmation: true }); } catch (e) { report(e); }
-            });
-            restAuthBtn.className = "pp-history-btn pp-btn-sm";
-            pActions.append(restAuthBtn);
-          }
-          pHead.append(pActions);
-          pBlock.append(pHead, el("pre", "pp-history-prompt-text", ctx[key]));
-          ctxCard.append(pBlock);
-        }
-        rightCol.append(ctxCard);
+        rightCol.append(box);
       }
-    }
 
-    // Annotations card (Notes & Tags)
-    const annotCard = el("div", "pp-history-section-card pp-history-annot-card");
-    annotCard.append(el("div", "pp-history-card-header", "Notes & Tags"));
-
-    const notesWrap = el("div", "pp-history-form-row");
-    const notes = el("textarea", "pp-history-textarea");
-    notes.value = record.notes || "";
-    notes.placeholder = "Add personal notes, test results, or prompt observations…";
-    notes.maxLength = 10000;
-    notesWrap.append(el("span", "pp-history-form-label", "Notes"), notes);
-
-    const tagsWrap = el("div", "pp-history-form-row");
-    const tags = el("input", "pp-history-input");
-    tags.type = "text";
-    tags.value = (record.tags || []).join(", ");
-    tags.placeholder = "e.g. portrait, cyberpunk, test, hero";
-    tagsWrap.append(el("span", "pp-history-form-label", "Tags (comma-separated)"), tags);
-
-    const saveStatus = el("span", "pp-history-save-status");
-    const saveBtn = button("💾 Save annotations", async () => {
-      saveStatus.textContent = "Saving…";
-      const saved = await annotate(record, { notes: notes.value, tags: tags.value.split(",").map(x => x.trim()).filter(Boolean) });
-      saveStatus.textContent = saved ? "✓ Annotations saved" : "Could not save — your edits are retained";
-      setTimeout(() => { if (!disposed) saveStatus.textContent = ""; }, 2500);
-    });
-    saveBtn.className = "pp-history-btn pp-btn-primary";
-
-    const annotActions = el("div", "pp-history-annot-actions");
-    annotActions.append(saveBtn, saveStatus);
-    annotCard.append(notesWrap, tagsWrap, annotActions);
-    rightCol.append(annotCard);
-
-    // Management footer
-    const footerBar = el("div", "pp-history-footer-bar");
-    const backBottomBtn = button("← Back to list", () => { detail.hidden = true; });
-    backBottomBtn.className = "pp-history-btn";
-    footerBar.append(backBottomBtn);
-
-    if (record.missing) {
-      const relinkBtn = button("Relink missing file…", async () => {
-        const filename = prompt("Replacement filename in ComfyUI output/temp:", record.image.filename); if (!filename) return;
-        const subfolder = prompt("Relative subfolder:", record.image.subfolder); if (subfolder === null) return;
-        await annotate(record, { image: { type: record.image.type, filename, subfolder } }); await refresh();
+      // 8. Notes & Tags (Annotations form)
+      const { box: annotCard, body: annotBody } = makeSection("notes", "Notes & Tags", {
+        defaultOpen: false,
+        badgeText: (record.tags?.length ? String(record.tags.length) : ""),
       });
-      relinkBtn.className = "pp-history-btn";
-      footerBar.append(relinkBtn);
-    }
+      const notesWrap = el("div", "pp-history-form-row");
+      const notes = el("textarea", "pp-history-textarea");
+      notes.value = record.notes || "";
+      notes.placeholder = "Add personal notes, test results, or prompt observations…";
+      notes.maxLength = 10000;
+      notesWrap.append(el("span", "pp-history-form-label", "Notes"), notes);
 
-    const removeBtn = button("🗑 Remove from history…", async () => {
-      if (!confirm("Remove this generation from index? The original image file remains on disk.")) return;
-      try {
-        await request(`/${encodeURIComponent(record.id)}`, "DELETE", { revision: record.revision });
-        detail.hidden = true;
-        API.publishMetadataChange?.({ namespace: "generations", action: "delete", id: record.id });
-        comparisonView.forget(record.id);
-        await refresh();
-      } catch (error) { report(error); }
-    });
-    removeBtn.className = "pp-history-btn pp-btn-danger";
-    footerBar.append(removeBtn);
-    rightCol.append(footerBar);
+      const tagsWrap = el("div", "pp-history-form-row");
+      const tags = el("input", "pp-history-input");
+      tags.type = "text";
+      tags.value = (record.tags || []).join(", ");
+      tags.placeholder = "e.g. portrait, cyberpunk, test, hero";
+      tagsWrap.append(el("span", "pp-history-form-label", "Tags (comma-separated)"), tags);
 
-    layout.append(rightCol);
-    detail.append(layout);
-    syncCompareButtons();
+      const saveStatus = el("span", "pp-history-save-status");
+      const saveBtn = button("💾 Save annotations", async () => {
+        saveStatus.textContent = "Saving…";
+        const saved = await annotate(record, { notes: notes.value, tags: tags.value.split(",").map(x => x.trim()).filter(Boolean) });
+        saveStatus.textContent = saved ? "✓ Annotations saved" : "Could not save — your edits are retained";
+        setTimeout(() => { if (!disposed) saveStatus.textContent = ""; }, 2500);
+      });
+      saveBtn.className = "pp-history-btn pp-btn-primary";
+      const annotActions = el("div", "pp-history-annot-actions");
+      annotActions.append(saveBtn, saveStatus);
+      annotBody.append(notesWrap, tagsWrap, annotActions);
+      rightCol.append(annotCard);
+
+      // 9. JSON Section (Collapsed by default)
+      const jsonText = buildGenerationMetadataJson(record, meta, extra);
+      if (jsonText) {
+        const { box: jsonBox, body: jsonBody } = makeSection("json", "JSON", { defaultOpen: false });
+        const jsonBtns = el("div", "pp-history-btn-group");
+        const copyJsonBtn = button("📋 Copy JSON", async () => {
+          try { await navigator.clipboard.writeText(jsonText); status.textContent = "Copied generation metadata JSON."; } catch (e) { report(e); }
+        });
+        copyJsonBtn.className = "pp-history-btn pp-btn-sm";
+        const dlJsonBtn = button("⬇ Download .json", () => {
+          const stem = String(meta.filename || "generation").replace(/\.[^.]+$/, "");
+          downloadJsonFile(`${stem}-metadata.json`, JSON.parse(jsonText));
+          status.textContent = "Downloaded generation metadata JSON.";
+        });
+        dlJsonBtn.className = "pp-history-btn pp-btn-sm";
+        jsonBtns.append(copyJsonBtn, dlJsonBtn);
+        jsonBody.append(jsonBtns, el("pre", "pp-history-prompt-text pp-history-json-text", jsonText));
+        rightCol.append(jsonBox);
+      }
+
+      // Management footer
+      const footerBar = el("div", "pp-history-footer-bar");
+      const backBottomBtn = button("← Back to list", () => { detail.hidden = true; });
+      backBottomBtn.className = "pp-history-btn";
+      footerBar.append(backBottomBtn);
+
+      if (record.missing) {
+        const relinkBtn = button("Relink missing file…", async () => {
+          const filename = prompt("Replacement filename in ComfyUI output/temp:", record.image.filename); if (!filename) return;
+          const subfolder = prompt("Relative subfolder:", record.image.subfolder); if (subfolder === null) return;
+          await annotate(record, { image: { type: record.image.type, filename, subfolder } }); await refresh();
+        });
+        relinkBtn.className = "pp-history-btn";
+        footerBar.append(relinkBtn);
+      }
+
+      const removeBtn = button("🗑 Remove from history…", async () => {
+        if (!confirm("Remove this generation from index? The original image file remains on disk.")) return;
+        try {
+          await request(`/${encodeURIComponent(record.id)}`, "DELETE", { revision: record.revision });
+          detail.hidden = true;
+          API.publishMetadataChange?.({ namespace: "generations", action: "delete", id: record.id });
+          comparisonView.forget(record.id);
+          await refresh();
+        } catch (error) { report(error); }
+      });
+      removeBtn.className = "pp-history-btn pp-btn-danger";
+      footerBar.append(removeBtn);
+      rightCol.append(footerBar);
+
+      layout.append(rightCol);
+      detail.append(layout);
+      syncCompareButtons();
+    };
+
+    renderDetailBody();
     detail.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    const extra = await fetchGenerationEnrichment(record, (route, opts) => api.fetchApi(route, opts));
+    if (!disposed && active && getNode?.() === target && version === detailSequence && (extra.historyEntry || extra.embedded || extra.fileInfo)) {
+      renderDetailBody(extra);
+    }
   }
 
   function card(record) {

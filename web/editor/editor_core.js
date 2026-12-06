@@ -1,5 +1,6 @@
 import { installLoraSidecar } from "./lora_sidecar.js";
 import { installStyleSelector } from "./style_selector.js";
+import { installMossLayoutStudio } from "./moss_layout_studio.js";
 import { sidebarEditingHandlers } from "./sidebar_targets.js";
 import { createRecipeWorkspaceController } from "./recipe_workspace_controller.js";
 import { setToolbarLabel, installToolbarLayout } from "./toolbar.js";
@@ -45,7 +46,7 @@ import { upgradeEditorSurface } from "./editor_surface.js";
 import { createSyntaxHighlighter, estimateChunkBoundaryOffsets } from "./syntax_highlighter.js";
 import { createTagPainter, onTagColorsChanged } from "./booru_tag_colors.js";
 import { historyShortcut } from "./history_keys.js";
-import { createStatusBar, wildcardStatusText } from "./status_bar.js";
+import { createStatusBar, wildcardStatusText, applyTokenBadgeStats } from "./status_bar.js";
 import { installPromptSlots } from "./prompt_slots.js";
 import { attachEditorFindReplace } from "./editor_find_replace.js";
 import { installSeedController } from "./seed_controller.js";
@@ -54,6 +55,9 @@ import { attachSmartPaste } from "./smart_paste.js";
 import { attachCommandPaletteShortcut, attachEmptyQuickStart, openCommandPalette, closeCommandPalette } from "./command_palette.js";
 import { openPromptTools } from "./prompt_tools_panel.js";
 import { openLoraSidecar } from "./lora_sidecar.js";
+import { installRecipeParamsStrip } from "./recipe_params.js";
+import { syncWorkspaceGeneration } from "./workspace_generation.js";
+import { togglePromptPaletteSidebarTab, isPromptPaletteSidebarTabOpen } from "./main_sidebar.js";
 
 function buildWildcardWidget(node, hiddenWidget) {
   const promptState = installPromptStateGuard(node, hiddenWidget);
@@ -694,9 +698,11 @@ function buildWildcardWidget(node, hiddenWidget) {
   let preflightBadge = null;
   let smartPasteController = null;
   let emptyQuickStart = null;
+  let recipeParams = null;
   function render({ asyncVisual = true, refreshPreview = true, refreshDoctor = true, recordHistory = true, deferNotify = false, dispatchSync = true } = {}) {
     recipeWorkspace?.reconcile();
     recipeWorkspace?.contextChanged();
+    recipeParams?.refreshDetected?.();
     const sourceText = textarea.value;
     refinementController?.sourceChanged();
     findReplaceController?.refreshSource?.();
@@ -732,26 +738,7 @@ function buildWildcardWidget(node, hiddenWidget) {
   function updateTokenBadge(stats) {
     lastTokenStats = stats || null;
     lastTokenStatsSource = stats ? textarea.value : "";
-    tokenCountEl.classList.remove("wg-token-warn", "wg-token-danger");
-    if (!stats) {
-      tokenCountEl.textContent = "";
-      tokenCountEl.title = "CLIP-L token count of the resolved prompt (visible while Preview result is open)";
-      return;
-    }
-    const { tokens, chunks, per_chunk, limit_per_chunk } = stats;
-    if (tokens === 0) {
-      tokenCountEl.textContent = "0 tokens";
-      tokenCountEl.title = "";
-      return;
-    }
-    const chunkWord = chunks === 1 ? "chunk" : "chunks";
-    tokenCountEl.textContent = `${tokens} token${tokens === 1 ? "" : "s"} \u00b7 ${chunks} ${chunkWord}`;
-    if (chunks >= 3) tokenCountEl.classList.add("wg-token-danger");
-    else if (chunks === 2) tokenCountEl.classList.add("wg-token-warn");
-    const breakdown = per_chunk.map((n, i) => `chunk ${i + 1}: ${n}/${limit_per_chunk}`).join(" \u00b7 ");
-    tokenCountEl.title = chunks > 1
-      ? `CLIP-L splits prompts into ${limit_per_chunk}-token chunks. ${breakdown}`
-      : `${breakdown} CLIP-L tokens`;
+    applyTokenBadgeStats(tokenCountEl, stats);
   }
 
   function matchingExecutionMetadata() {
@@ -827,7 +814,8 @@ function buildWildcardWidget(node, hiddenWidget) {
     }
     setPreviewStatus("Resolving…", "loading");
     try {
-      const result = await profiler.measureAsync("preview.resolve", () => API.resolve(source, seed, mode, { signal: requestController.signal, positiveAntonyms, workspaceRuntime }));
+      const modelProfile = loadTheme().tokenBudgetProfile || "auto";
+      const result = await profiler.measureAsync("preview.resolve", () => API.resolve(source, seed, mode, { signal: requestController.signal, positiveAntonyms, workspaceRuntime, modelProfile }));
       performanceRuntime.endRequest("preview", requestController);
       if (!stillCurrent()) return;
       lastPreviewBranchSelections = Array.isArray(result.branchSelections) ? result.branchSelections : [];
@@ -1125,6 +1113,23 @@ function buildWildcardWidget(node, hiddenWidget) {
   undoBtn.addEventListener("click", performUndo);
   redoBtn.addEventListener("click", performRedo);
 
+  const generationsBtn = root.querySelector('[data-act="generations"]');
+  const syncGenerationsBtnState = () => {
+    if (!generationsBtn) return;
+    const open = isPromptPaletteSidebarTabOpen("generations");
+    generationsBtn.classList.toggle("active", open);
+    generationsBtn.setAttribute("aria-pressed", String(open));
+  };
+  if (generationsBtn) {
+    generationsBtn.addEventListener("click", () => {
+      commandTarget?.activate?.();
+      togglePromptPaletteSidebarTab("generations");
+      syncGenerationsBtnState();
+    });
+    window.addEventListener("pp-main-sidebar-state", syncGenerationsBtnState);
+    syncGenerationsBtnState();
+  }
+
   node.updateWildcardSidePanels = function (data) {
     const items = (data && data.items) || [];
     hideTip(); previewCache.clear();
@@ -1268,6 +1273,30 @@ function buildWildcardWidget(node, hiddenWidget) {
     }
   };
 
+  const editorWrapEl = root.querySelector(".wg-editor-wrap");
+  recipeParams = installRecipeParamsStrip({
+    node,
+    host: editorWrapEl?.parentElement || root,
+    beforeEl: editorWrapEl,
+    getSourceText: () => textarea.value,
+    insertSyntax: (token) => {
+      const target = recipeWorkspace?.editingSurface?.() || textarea;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? start;
+      target.value = target.value.slice(0, start) + token + target.value.slice(end);
+      target.focus({ preventScroll: true });
+      target.setSelectionRange(start + token.length, start + token.length);
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    onChange: () => {
+      syncWorkspaceGeneration(node, recipeWorkspace?.snapshot?.()?.recipe || null);
+      node._ppPromptSlots?.syncActiveSlot?.();
+      if (resolvedView.classList.contains("on")) scheduleResolvedPreview();
+      node.setDirtyCanvas?.(true, true);
+    },
+  });
+  node._ppRecipeParams = recipeParams;
+
   const getCommandPaletteHost = () => ({
     node,
     root,
@@ -1282,6 +1311,7 @@ function buildWildcardWidget(node, hiddenWidget) {
     openDoctor,
     openVariations,
     openLibraryManager,
+    openParams: () => recipeParams?.open?.(),
     toggleFieldsWorkspace: toggleFieldsWorkspaceMode,
     toggleDayNight: () => themeController?.toggleDayNight?.(),
     toggleZenMode: () => themeController?.toggleZenMode?.(),
@@ -1362,14 +1392,20 @@ function buildWildcardWidget(node, hiddenWidget) {
       openInjectMenuAtPoint(event.clientX, event.clientY, "", textarea, render, selection.start === selection.end ? null : selection);
     },
   });
-  const loraSidecar = installLoraSidecar({ root, node, editor: textarea, beforeOpen: () => { closeAllPowerPopups(); closeSettings(); closeStash(); closePickerDrawer(); closeEditDrawer(); ioRail.close(); node?._ppStyleSelector?.close?.(); } });
+  const loraSidecar = installLoraSidecar({ root, node, editor: textarea, beforeOpen: () => { closeAllPowerPopups(); closeSettings(); closeStash(); closePickerDrawer(); closeEditDrawer(); ioRail.close(); node?._ppStyleSelector?.close?.(); node?._ppMossLayoutStudio?.close?.(); } });
   const styleSelector = installStyleSelector({
     root,
     node,
     editor: textarea,
     getNegative: () => node.widgets?.find((w) => w.name === "negative_text")?.value || "",
     setNegative: (val) => node._ppNegativePromptState?.commit?.(val || ""),
-    beforeOpen: () => { closeAllPowerPopups(); closeSettings(); closeStash(); closePickerDrawer(); closeEditDrawer(); ioRail.close(); loraSidecar.close(); },
+    beforeOpen: () => { closeAllPowerPopups(); closeSettings(); closeStash(); closePickerDrawer(); closeEditDrawer(); ioRail.close(); loraSidecar.close(); node?._ppMossLayoutStudio?.close?.(); },
+  });
+  const mossLayoutStudio = installMossLayoutStudio({
+    root,
+    node,
+    editor: textarea,
+    beforeOpen: () => { closeAllPowerPopups(); closeSettings(); closeStash(); closePickerDrawer(); closeEditDrawer(); ioRail.close(); loraSidecar.close(); styleSelector?.close?.(); },
   });
 
   function replaceMissingToken(target, path) {
@@ -1490,6 +1526,7 @@ function buildWildcardWidget(node, hiddenWidget) {
     },
     togglePreview: () => btnResolve.click(),
     toggleIo: () => (node._wgToggleIoRail ? node._wgToggleIoRail() : root.querySelector('[data-act="ioRailToggle"]')?.click()),
+    toggleGenerations: () => togglePromptPaletteSidebarTab("generations"),
     openStash,
     toggleDayNight: () => themeController?.toggleDayNight?.(),
     openDoctor,
@@ -1541,6 +1578,8 @@ function buildWildcardWidget(node, hiddenWidget) {
       delete node._ppPreflightBadge;
       smartPasteController?.cleanup();
       emptyQuickStart?.cleanup();
+      recipeParams?.cleanup();
+      delete node._ppRecipeParams;
       cleanupCommandPaletteShortcut();
       promptSlotsController?.cleanup();
       delete node._ppPromptSlots;
@@ -1559,6 +1598,7 @@ function buildWildcardWidget(node, hiddenWidget) {
       libraryController?.cleanup();
       utilityController?.cleanup?.();
       document.removeEventListener("click", handleOutsideClick);
+      window.removeEventListener("pp-main-sidebar-state", syncGenerationsBtnState);
       root.removeEventListener("keydown", handleEscapeKey);
       document.removeEventListener("keydown", handleEscapeKey);
       if (acState && acState.textarea === textarea) closeAcMenu();
@@ -1584,6 +1624,7 @@ function buildWildcardWidget(node, hiddenWidget) {
       statusBar.cleanup();
       loraSidecar?.cleanup();
       styleSelector?.cleanup();
+      mossLayoutStudio?.cleanup();
       cleanupEditorContext();
       delete textarea.__ppExtractSelectionToWildcard;
       delete textarea.__ppSaveSelectionAsList;

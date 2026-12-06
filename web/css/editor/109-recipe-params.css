@@ -1,0 +1,231 @@
+/* Interactive Recipe Parameters ($param) Strip
+ * Zero-height when unused; theme-tokenized across dark, light, and custom palettes.
+ */
+
+.pp-params-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border: 1px solid var(--wg-border, #2a2e34);
+  border-radius: var(--wg-corner-radius, 8px);
+  background: color-mix(in srgb, var(--wg-surface, #121417) 68%, var(--wg-panel-bg, #1b1e23));
+}
+.pp-params-strip[hidden] {
+  display: none !important;
+}
+.pp-params-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.pp-params-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pp-params-collapse-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--wg-text, #f1eee8);
+  font-size: calc(11.5px * var(--wg-ui-font-scale, 1));
+  font-weight: 600;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pp-params-collapse-btn:hover {
+  background: color-mix(in srgb, var(--wg-accent, #d49a52) 14%, transparent);
+}
+.pp-params-detected {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pp-param-detect-pill {
+  appearance: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--wg-accent, #d49a52) 48%, var(--wg-border, #2a2e34));
+  background: color-mix(in srgb, var(--wg-accent, #d49a52) 10%, transparent);
+  color: var(--wg-accent, #d49a52);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: calc(10.5px * var(--wg-ui-font-scale, 1));
+  cursor: pointer;
+}
+.pp-param-detect-pill:hover {
+  background: color-mix(in srgb, var(--wg-accent, #d49a52) 20%, transparent);
+}
+.pp-params-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pp-params-action-btn {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+}
+.pp-params-close-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--wg-text-dim, #b8b0a4);
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.pp-params-close-btn:hover {
+  color: var(--wg-text, #f1eee8);
+  background: color-mix(in srgb, var(--wg-danger, #d86f70) 16%, transparent);
+}
+
+.pp-param-form {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--wg-accent, #d49a52) 32%, var(--wg-border, #2a2e34));
+  background: var(--wg-panel-bg, #1b1e23);
+}
+.pp-param-form-row,
+.pp-param-form-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pp-param-form-sub[hidden],
+.pp-param-wide[hidden] {
+  display: none !important;
+}
+.pp-param-input,
+.pp-param-select,
+.pp-param-num-input,
+.pp-param-control-select,
+.pp-param-control-text,
+.pp-param-num-readout {
+  min-height: 24px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--wg-border, #2a2e34);
+  background: var(--wg-surface, var(--wg-bg, #121417));
+  color: var(--wg-text, #f1eee8);
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+}
+.pp-param-input {
+  flex: 1 1 100px;
+  min-width: 80px;
+}
+.pp-param-wide {
+  flex: 2 1 180px;
+}
+.pp-param-num-input,
+.pp-param-num-readout {
+  width: 60px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-params-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(176px, 100%), 1fr));
+  gap: 6px;
+}
+.pp-param-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--wg-border, #2a2e34);
+  background: var(--wg-panel-bg, #1b1e23);
+  min-width: 0;
+}
+.pp-param-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.pp-param-name-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--wg-text, #f1eee8);
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+  font-weight: 600;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pp-param-name-btn:hover {
+  color: var(--wg-accent, #d49a52);
+}
+.pp-param-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.pp-param-mini-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--wg-text-faint, #8f887e);
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+.pp-param-mini-btn:hover {
+  color: var(--wg-text, #f1eee8);
+  background: color-mix(in srgb, var(--wg-accent, #d49a52) 15%, transparent);
+}
+.pp-param-slider-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pp-param-range {
+  flex: 1 1 auto;
+  min-width: 56px;
+  accent-color: var(--wg-accent, #d49a52);
+}
+.pp-param-toggle-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: calc(11px * var(--wg-ui-font-scale, 1));
+  color: var(--wg-text-dim, #b8b0a4);
+  cursor: pointer;
+}
+.pp-param-control-select,
+.pp-param-control-text {
+  width: 100%;
+  box-sizing: border-box;
+}
+.pp-params-collapse-btn:focus-visible,
+.pp-param-detect-pill:focus-visible,
+.pp-param-name-btn:focus-visible,
+.pp-param-mini-btn:focus-visible,
+.pp-params-close-btn:focus-visible,
+.pp-param-input:focus-visible,
+.pp-param-select:focus-visible,
+.pp-param-control-select:focus-visible,
+.pp-param-control-text:focus-visible,
+.pp-param-num-readout:focus-visible {
+  outline: 2px solid var(--wg-accent, #d49a52);
+  outline-offset: 1px;
+}

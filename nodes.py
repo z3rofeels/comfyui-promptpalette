@@ -1,5 +1,5 @@
 from .relationships import runtime_config, prepare as prepare_relationships, ensure_participation, reject_unsafe_runtime, field_constraints
-from .workspace_generation import WorkspaceGeneration, active_runtime, runtime_changes
+from .workspace_generation import WorkspaceGeneration, active_runtime, merge_variables, read_runtime_variables, runtime_changes
 from .prompt_exploration import read_prepared_batch
 import json
 import math
@@ -8,6 +8,7 @@ import random
 import logging
 from .json_literals import JsonLiterals
 from . import lora_support
+from . import spatial_lora_router
 
 from .comfy_compat import io
 
@@ -458,7 +459,8 @@ class PromptPaletteEditor(PromptPaletteV3Node):
         negative_prefix = _coerce_text(negative_prefix)
         negative_suffix = _coerce_text(negative_suffix)
         vars_in = _coerce_text(vars_in) if not isinstance(vars_in, (dict, list, tuple)) else vars_in
-        resolver = WildcardResolver(get_index(), initial_variables=vars_in)
+        effective_vars = merge_variables(read_runtime_variables(workspace_runtime), vars_in)
+        resolver = WildcardResolver(get_index(), initial_variables=effective_vars)
         seed = _coerce_uint64(seed)
         effective_seed = seed if external_seed is None else _coerce_uint64(external_seed, seed)
 
@@ -482,7 +484,7 @@ class PromptPaletteEditor(PromptPaletteV3Node):
         relationship_meta = None
         if relationship_config:
             reject_unsafe_runtime(relationship_config, active_runtime(workspace_runtime, text, has_field_io=bool(field_inputs or output_fields)))
-            relationship_fixed = field_constraints(relationship_config, resolver.index, active_runtime(workspace_runtime, text, has_field_io=bool(field_inputs or output_fields)), effective_seed, getattr(getattr(cls, "hidden", None), "unique_id", ""), vars_in, field_inputs=field_inputs)
+            relationship_fixed = field_constraints(relationship_config, resolver.index, active_runtime(workspace_runtime, text, has_field_io=bool(field_inputs or output_fields)), effective_seed, getattr(getattr(cls, "hidden", None), "unique_id", ""), effective_vars, field_inputs=field_inputs)
             selected_indexes, relationship_meta = prepare_relationships(relationship_config, resolver.index, effective_seed, limit=5001, fixed=relationship_fixed)
             resolver.index = selected_indexes[0]
             relationship_meta = {**relationship_meta, "selected": {k: v["id"] for k, v in resolver.index.selected.items()}}
@@ -490,7 +492,7 @@ class PromptPaletteEditor(PromptPaletteV3Node):
             resolver.index,
             active_runtime(workspace_runtime, text, has_field_io=bool(field_inputs or output_fields)),
             getattr(getattr(cls, "hidden", None), "unique_id", ""),
-            initial_variables=vars_in,
+            initial_variables=effective_vars,
             field_inputs=field_inputs,
         )
         source_prompt = compose_source_prompt([prompt_prefix, text, prompt_suffix], processing_mode)
@@ -560,12 +562,55 @@ class PromptPaletteEditor(PromptPaletteV3Node):
         resolved, resolved_negative, encode_text, encode_negative, out_model, out_clip, lora_records = lora_support.process(
             resolved, resolved_negative, model, clip, lora_mode,
         )
+        hidden_obj = getattr(cls, "hidden", None)
+        prompt_graph = getattr(hidden_obj, "prompt", None) if hidden_obj is not None else None
+        already_loaded_loras = {
+            r["filename"] for r in lora_records if r.get("status") == "loaded" and r.get("filename")
+        }
+        encode_text, out_model, out_clip, spatial_conditioning, spatial_negative_conditioning, spatial_records, spatial_plan_meta = spatial_lora_router.route_spatial_loras_pair(
+            encode_text,
+            out_model,
+            out_clip,
+            encode_fn=cls._encode,
+            negative_text=encode_negative,
+            lora_mode=lora_mode,
+            prompt_graph=prompt_graph if isinstance(prompt_graph, dict) else None,
+            already_loaded_loras=already_loaded_loras,
+        )
+        if spatial_records:
+            lora_records.extend(spatial_records)
+            if lora_mode != "external" and (out_model is not None or out_clip is not None):
+                resolved = encode_text
         loras_applied = any(record["status"] == "loaded" for record in lora_records)
-        conditioning = cls._encode(out_clip, encode_text) if out_clip is not None else None
-        negative_conditioning = cls._encode(out_clip, encode_negative) if out_clip is not None else None
+        if spatial_conditioning is not None:
+            conditioning = spatial_conditioning
+        else:
+            conditioning = cls._encode(out_clip, encode_text) if out_clip is not None else None
+        if spatial_negative_conditioning is not None:
+            negative_conditioning = spatial_negative_conditioning
+        else:
+            negative_conditioning = cls._encode(out_clip, encode_negative) if out_clip is not None else None
 
         token_stats = count_clip_tokens(resolved) if clip_counting_applies(clip) else None
         clip_token_count = token_stats["tokens"] if token_stats is not None else -1
+
+        extra_meta = {
+            "positive_antonyms": positive_antonyms,
+            "workspace_runtime": workspace_runtime,
+            "workspace_fields": dict(runtime.values),
+            "variables": variables_dict,
+            "branch_selections": body_branch_selections,
+            "loras_applied": loras_applied,
+            "lora_mode": lora_mode,
+            "encoded_prompt": encode_text,
+            "encoded_negative_prompt": encode_negative,
+            "prompt_prefix": prompt_prefix,
+            "prompt_suffix": prompt_suffix,
+            "negative_prefix": negative_prefix,
+            "negative_suffix": negative_suffix,
+        }
+        if spatial_plan_meta is not None:
+            extra_meta["spatial_lora_plan"] = spatial_plan_meta
 
         metadata = build_prompt_metadata(
             node_type="PromptPaletteEditor",
@@ -582,21 +627,7 @@ class PromptPaletteEditor(PromptPaletteV3Node):
             enhancer_override=enhancer_override,
             loras=lora_records,
             clip_token_count=clip_token_count,
-            extra={
-                "positive_antonyms": positive_antonyms,
-                "workspace_runtime": workspace_runtime,
-                "workspace_fields": dict(runtime.values),
-                "variables": variables_dict,
-                "branch_selections": body_branch_selections,
-                "loras_applied": loras_applied,
-                "lora_mode": lora_mode,
-                "encoded_prompt": encode_text,
-                "encoded_negative_prompt": encode_negative,
-                "prompt_prefix": prompt_prefix,
-                "prompt_suffix": prompt_suffix,
-                "negative_prefix": negative_prefix,
-                "negative_suffix": negative_suffix,
-            },
+            extra=extra_meta,
         )
         if relationship_config:
             ensure_participation(relationship_config, set(used_names) | set(relationship_fixed))
@@ -959,12 +990,13 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
         negative_prefix = _coerce_text(negative_prefix)
         negative_suffix = _coerce_text(negative_suffix)
         vars_in = _coerce_text(vars_in) if not isinstance(vars_in, (dict, list, tuple)) else vars_in
+        effective_vars = merge_variables(read_runtime_variables(workspace_runtime), vars_in)
         seed = _coerce_uint64(seed)
         # An external seed wins over the Seed control, exactly like the base Prompt Palette node.
         effective_seed = seed if external_seed is None else _coerce_uint64(external_seed, seed)
         count = max(1, min(count, WildcardResolver.MAX_COMBINATORIAL_PROMPTS))
         max_prompts = max(0, min(max_prompts, WildcardResolver.MAX_COMBINATORIAL_PROMPTS))
-        resolver = WildcardResolver(get_index(), initial_variables=vars_in)
+        resolver = WildcardResolver(get_index(), initial_variables=effective_vars)
 
         field_inputs = {}
         for k, v in kwargs.items():
@@ -994,7 +1026,7 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
         if relationship_config:
             reject_unsafe_runtime(relationship_config, active_runtime(workspace_runtime, text, has_field_io=has_field_io), bool(prepared))
             if mode == "combinatorial":
-                relationship_fixed = field_constraints(relationship_config, resolver.index, None, effective_seed, getattr(getattr(cls, "hidden", None), "unique_id", ""), vars_in, field_inputs=field_inputs)
+                relationship_fixed = field_constraints(relationship_config, resolver.index, None, effective_seed, getattr(getattr(cls, "hidden", None), "unique_id", ""), effective_vars, field_inputs=field_inputs)
                 relationship_fixed_all.update(relationship_fixed)
                 relationship_indexes, relationship_meta = prepare_relationships(relationship_config, resolver.index, effective_seed, limit=5001, fixed=relationship_fixed)
                 resolver.index = relationship_indexes[0]
@@ -1003,7 +1035,7 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
             resolver.index,
             active_runtime(workspace_runtime, text, has_field_io=has_field_io) if not prepared and (mode == "random" or has_field_io) else None,
             getattr(getattr(cls, "hidden", None), "unique_id", ""),
-            initial_variables=vars_in,
+            initial_variables=effective_vars,
             field_inputs=field_inputs,
         )
         if mode == "combinatorial":
@@ -1065,7 +1097,7 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
             prompts = []
             for idx_seed, s in enumerate(seeds_out):
                 if relationship_config:
-                    relationship_fixed = field_constraints(relationship_config, resolver.index.original, active_runtime(workspace_runtime, text, has_field_io=has_field_io), s, getattr(getattr(cls, "hidden", None), "unique_id", ""), vars_in, field_inputs=field_inputs)
+                    relationship_fixed = field_constraints(relationship_config, resolver.index.original, active_runtime(workspace_runtime, text, has_field_io=has_field_io), s, getattr(getattr(cls, "hidden", None), "unique_id", ""), effective_vars, field_inputs=field_inputs)
                     relationship_fixed_all.update(relationship_fixed)
                     selected, rel_meta = prepare_relationships(relationship_config, resolver.index.original, s, limit=5001, fixed=relationship_fixed)
                     runtime.index = selected[0]
@@ -1195,21 +1227,67 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
         negative_conditionings = []
         output_negatives = []
         negative_cache = {}
+        hidden_obj = getattr(cls, "hidden", None)
+        prompt_graph = getattr(hidden_obj, "prompt", None) if hidden_obj is not None else None
         for index, p in enumerate(prompts):
             clean, clean_negative, encode_text, encode_negative, m, c, lora_records = lora_support.process(
                 p, negatives[index], model, clip, lora_mode, lora_cache,
             )
+            already_loaded_loras = {
+                r["filename"] for r in lora_records if r.get("status") == "loaded" and r.get("filename")
+            }
+            encode_text, m, c, spatial_cond, spatial_neg_cond, spatial_records, spatial_plan_meta = spatial_lora_router.route_spatial_loras_pair(
+                encode_text,
+                m,
+                c,
+                encode_fn=PromptPaletteEditor._encode,
+                negative_text=encode_negative,
+                lora_mode=lora_mode,
+                prompt_graph=prompt_graph if isinstance(prompt_graph, dict) else None,
+                already_loaded_loras=already_loaded_loras,
+            )
+            if spatial_records:
+                lora_records.extend(spatial_records)
+                if lora_mode != "external" and (m is not None or c is not None):
+                    clean = encode_text
             loras_applied = any(record["status"] == "loaded" for record in lora_records)
             out_models.append(m)
             out_clips.append(c)
-            conditioning.append(PromptPaletteEditor._encode(c, encode_text) if c is not None else None)
+            if spatial_cond is not None:
+                conditioning.append(spatial_cond)
+            else:
+                conditioning.append(PromptPaletteEditor._encode(c, encode_text) if c is not None else None)
             out_prompts.append(clean)
             output_negatives.append(clean_negative)
-            # The negative must use the same patched CLIP as its paired positive.
-            key = (id(c), encode_negative)
-            if c is not None and key not in negative_cache:
-                negative_cache[key] = PromptPaletteEditor._encode(c, encode_negative)
-            negative_conditionings.append(negative_cache.get(key))
+            if spatial_neg_cond is not None:
+                negative_conditionings.append(spatial_neg_cond)
+            else:
+                # The negative must use the same patched CLIP as its paired positive.
+                key = (id(c), encode_negative)
+                if c is not None and key not in negative_cache:
+                    negative_cache[key] = PromptPaletteEditor._encode(c, encode_negative)
+                negative_conditionings.append(negative_cache.get(key))
+            row_extra = {
+                "positive_antonyms": positive_antonyms,
+                "batch_index": index,
+                "batch_count": len(prompts),
+                "generation_mode": mode,
+                "seed_mode": seed_mode,
+                "loras_applied": loras_applied,
+                "lora_mode": lora_mode,
+                "encoded_prompt": encode_text,
+                "encoded_negative_prompt": encode_negative,
+                "prepared_variation": bool(prepared),
+                "variables": variables_dict,
+                "prompt_prefix": prompt_prefix,
+                "prompt_suffix": prompt_suffix,
+                "negative_prefix": negative_prefix,
+                "negative_suffix": negative_suffix,
+                **({"branch_selections": body_branch_selections} if index == 0 and body_branch_selections else {}),
+                **({"comparison": "one-field", "trial_label": prepared["labels"][index]} if prepared and prepared.get("comparison") == "one-field" else {}),
+            }
+            if spatial_plan_meta is not None:
+                row_extra["spatial_lora_plan"] = spatial_plan_meta
             prompt_metadata.append(build_prompt_metadata(
                 node_type="PromptPaletteCombinatorial",
                 prompt=out_prompts[-1],
@@ -1224,25 +1302,7 @@ class PromptPaletteCombinatorial(PromptPaletteV3Node):
                 used_enhancer=used_enhancer,
                 enhancer_override=enhancer_override,
                 loras=lora_records,
-                extra={
-                    "positive_antonyms": positive_antonyms,
-                    "batch_index": index,
-                    "batch_count": len(prompts),
-                    "generation_mode": mode,
-                    "seed_mode": seed_mode,
-                    "loras_applied": loras_applied,
-                    "lora_mode": lora_mode,
-                    "encoded_prompt": encode_text,
-                    "encoded_negative_prompt": encode_negative,
-                    "prepared_variation": bool(prepared),
-                    "variables": variables_dict,
-                    "prompt_prefix": prompt_prefix,
-                    "prompt_suffix": prompt_suffix,
-                    "negative_prefix": negative_prefix,
-                    "negative_suffix": negative_suffix,
-                    **({"branch_selections": body_branch_selections} if index == 0 and body_branch_selections else {}),
-                    **({"comparison": "one-field", "trial_label": prepared["labels"][index]} if prepared and prepared.get("comparison") == "one-field" else {}),
-                },
+                extra=row_extra,
             ))
 
         n = len(out_prompts)

@@ -25,6 +25,18 @@ import {
   styleAutocompleteSettings, shouldOpenStyleAutocomplete, preloadStyleAutocompleteCatalog,
   getStyleAutocompleteMatches, parseStyleAutocompleteQuery,
 } from "./style_autocomplete.js";
+import { findBooruTagTokenAt } from "./related_tags_model.js";
+import {
+  closeRelatedTags, isRelatedTagsOpenFor, openRelatedTags, relatedTagsSettings,
+} from "./related_tags.js";
+import {
+  closeLibraryStudio,
+  handleLibraryStudioEditorKeyDown,
+  isLibraryStudioElement,
+  isLibraryStudioOpenFor,
+  libraryStudioSettings,
+  openOrUpdateLibraryStudio,
+} from "./library_studio.js";
 
 function findWildcardFragment(text, caret) {
   const theme = loadTheme();
@@ -69,11 +81,17 @@ function getCaretCoords(textarea, index) {
     document.body.appendChild(acMirrorDiv);
   }
   const computed = getComputedStyle(textarea);
+  const isSingleLineInput = textarea.tagName === "INPUT";
   for (const p of AC_MIRROR_PROPS) {
     const val = computed[p];
     if (acMirrorDiv.style[p] !== val) acMirrorDiv.style[p] = val;
   }
-  if (acMirrorDiv.style.width !== computed.width) acMirrorDiv.style.width = computed.width;
+  const desiredWrap = isSingleLineInput ? "pre" : "pre-wrap";
+  const desiredWordWrap = isSingleLineInput ? "normal" : "break-word";
+  const desiredWidth = isSingleLineInput ? "auto" : computed.width;
+  if (acMirrorDiv.style.whiteSpace !== desiredWrap) acMirrorDiv.style.whiteSpace = desiredWrap;
+  if (acMirrorDiv.style.wordWrap !== desiredWordWrap) acMirrorDiv.style.wordWrap = desiredWordWrap;
+  if (acMirrorDiv.style.width !== desiredWidth) acMirrorDiv.style.width = desiredWidth;
 
   acMirrorDiv.textContent = textarea.value.slice(0, index);
   const marker = document.createElement("span");
@@ -81,9 +99,16 @@ function getCaretCoords(textarea, index) {
   acMirrorDiv.appendChild(marker);
 
   const rect = textarea.getBoundingClientRect();
-  const top = rect.top + marker.offsetTop + parseFloat(computed.borderTopWidth || "0") - textarea.scrollTop;
-  const left = rect.left + marker.offsetLeft + parseFloat(computed.borderLeftWidth || "0") - textarea.scrollLeft;
-  const lineHeight = parseFloat(computed.lineHeight) || 18;
+  const rawLeft = rect.left + marker.offsetLeft + parseFloat(computed.borderLeftWidth || "0") - textarea.scrollLeft;
+  const top = isSingleLineInput
+    ? rect.top
+    : rect.top + marker.offsetTop + parseFloat(computed.borderTopWidth || "0") - textarea.scrollTop;
+  const left = isSingleLineInput
+    ? Math.max(rect.left, Math.min(rawLeft, rect.right))
+    : rawLeft;
+  const lineHeight = isSingleLineInput
+    ? (rect.height || parseFloat(computed.lineHeight) || 24)
+    : (parseFloat(computed.lineHeight) || 18);
 
   acMirrorDiv.removeChild(marker);
   acMirrorDiv.textContent = "";
@@ -110,6 +135,11 @@ let unsubscribeAcLibrary = null, acContextVersion = 0;
 const savedInsertOptions = readEditorPreference("booruInsertOptions", null);
 let booruInsertOptions = { spaces: savedInsertOptions?.spaces === true, appendComma: savedInsertOptions?.appendComma === true };
 let suppressAutocompleteInputFor = null;
+let suppressAutocompleteKeepStudio = false;
+function suppressNextAutocompleteInput(target, { keepStudio = false } = {}) {
+  suppressAutocompleteInputFor = target || null;
+  suppressAutocompleteKeepStudio = Boolean(target && keepStudio);
+}
 function handleAcDocumentMouseDown(event) {
   const owner = acState?.textarea || acOwner;
   if (owner && !acMenu?.contains(event.target) && event.target !== owner && !owner.contains?.(event.target)) closeAcMenu();
@@ -221,7 +251,7 @@ function ensureAcMenu() {
   return acMenu;
 }
 
-function closeAcMenu() {
+function closeClassicAcMenu() {
   acContextVersion++;
   cleanupAcPreviews(); cleanupAcPreviews = () => {};
   acRequestVersion += 1;
@@ -230,6 +260,11 @@ function closeAcMenu() {
   if (!acMenu) { acState = null; return; }
   acMenu.style.display = "none";
   acState = null;
+}
+
+function closeAcMenu({ keepStudio = false } = {}) {
+  closeClassicAcMenu();
+  if (!keepStudio) closeLibraryStudio({ restoreFocus: false });
 }
 
 // Tallest the menu will grow (it is further limited to the space beside the caret).
@@ -840,6 +875,46 @@ function createAcImagesToggle(theme = loadTheme()) {
   return imagesToggle;
 }
 
+function createAcStudioSwitchButton() {
+  const studioBtn = document.createElement("button");
+  studioBtn.type = "button";
+  studioBtn.className = "wg-ac-studio-btn wg-ac-option";
+  studioBtn.textContent = "Studio";
+  studioBtn.title = "Upgrade to the spacious two-pane Library Studio picker (switch back to Classic anytime)";
+  studioBtn.addEventListener("mousedown", event => { event.preventDefault(); event.stopPropagation(); });
+  studioBtn.addEventListener("click", () => {
+    const state = acState;
+    if (!state?.textarea) return;
+    const latest = loadTheme();
+    latest.libraryStudioAutocomplete = true;
+    saveTheme(latest);
+    const { textarea, getMatches, onCommit } = state;
+    const frag = {
+      kind: "wildcard",
+      query: state.query || "",
+      modifier: state.modifier || "",
+      start: state.start,
+      end: state.end,
+      anchor: state.anchor ?? state.end,
+    };
+    closeClassicAcMenu();
+    openOrUpdateLibraryStudio(textarea, frag, {
+      getCaretCoords,
+      onCommit,
+      onRecentsChanged: textarea.__ppAcRecentsChanged,
+      suppressNextInput: suppressNextAutocompleteInput,
+      onSwitchToClassic: () => {
+        if (!textarea.isConnected) return;
+        const current = findWildcardFragment(textarea.value, textarea.selectionStart);
+        if (current?.kind === "wildcard") {
+          openOrUpdateAcMenu(textarea, current, getMatches, onCommit, { onDemand: true });
+        }
+      },
+    });
+  });
+  return studioBtn;
+}
+
 function buildAcFooter(theme = loadTheme()) {
   const footer = document.createElement("div");
   footer.className = "wg-ac-footer";
@@ -850,6 +925,7 @@ function buildAcFooter(theme = loadTheme()) {
     hint.textContent = acState?.kind === "syntax" ? "Tab/Enter to insert" : "Tab/Enter to insert · Right-click for actions";
     const options = document.createElement("span");
     options.className = "wg-ac-insert-options";
+    if (acState?.kind === "wildcard") options.appendChild(createAcStudioSwitchButton());
     options.appendChild(createAcImagesToggle(theme));
     footer.append(hint, options);
     return footer;
@@ -1423,6 +1499,29 @@ function syntaxMenuEnabled() {
 }
 
 async function openOrUpdateAcMenu(textarea, fragment, getMatches, onCommit, { force = false, onDemand = false } = {}) {
+  closeRelatedTags({ restoreFocus: false });
+  if (fragment?.kind === "wildcard" && libraryStudioSettings().enabled) {
+    closeClassicAcMenu();
+    const replacementFragment = expandAutocompleteReplacementRange(textarea.value, fragment, textarea.selectionStart);
+    return openOrUpdateLibraryStudio(
+      textarea,
+      { ...replacementFragment, anchor: textarea.selectionStart },
+      {
+        getCaretCoords,
+        onCommit,
+        onRecentsChanged: textarea.__ppAcRecentsChanged,
+        suppressNextInput: suppressNextAutocompleteInput,
+        onSwitchToClassic: () => {
+          if (!textarea.isConnected) return;
+          const current = findWildcardFragment(textarea.value, textarea.selectionStart);
+          if (current?.kind === "wildcard") {
+            openOrUpdateAcMenu(textarea, current, getMatches, onCommit, { onDemand: true });
+          }
+        },
+      },
+    );
+  }
+  closeLibraryStudio({ restoreFocus: false });
   const requestVersion = ++acRequestVersion;
   acOwner = textarea;
   const query = fragment.query;
@@ -1439,11 +1538,12 @@ async function openOrUpdateAcMenu(textarea, fragment, getMatches, onCommit, { fo
   }
   if (requestVersion !== acRequestVersion || acOwner !== textarea || !textarea.isConnected) return;
   // `force` is for menus opened on demand at a bare caret, where no typed fragment exists to re-derive.
+  const customFinder = typeof textarea.__ppCustomFragmentFinder === "function" ? textarea.__ppCustomFragmentFinder : null;
   const stillValid = force
     ? (textarea.selectionStart === fragment.end && textarea.selectionEnd === fragment.end ? fragment : null)
-    : findWildcardFragment(textarea.value, textarea.selectionStart);
+    : (customFinder ? customFinder(textarea.value, textarea.selectionStart) : findWildcardFragment(textarea.value, textarea.selectionStart));
   if (!stillValid || stillValid.start !== fragment.start || stillValid.end !== textarea.selectionStart || stillValid.query !== query) return;
-  const replacementFragment = expandAutocompleteReplacementRange(textarea.value, stillValid, textarea.selectionStart);
+  const replacementFragment = customFinder ? stillValid : expandAutocompleteReplacementRange(textarea.value, stillValid, textarea.selectionStart);
   acState = {
     textarea, items, activeIndex: 0, start: replacementFragment.start, end: replacementFragment.end, anchor: textarea.selectionStart,
     source: textarea.value,
@@ -1469,6 +1569,15 @@ function commitAcSelection(index, state = acState) {
   const rawItem = items[index];
   if (rawItem == null) return closeAcMenu();
   const item = normalizeAcItem(rawItem);
+  if (typeof textarea.__ppCustomAcCommit === "function") {
+    const handled = textarea.__ppCustomAcCommit(item, state);
+    if (handled !== false) {
+      closeAcMenu();
+      textarea.focus?.({ preventScroll: true });
+      if (onCommit) onCommit(item);
+      return;
+    }
+  }
   // The row's explicit insertion mode is the source of truth. Plain tags/custom words are
   // inserted as literal tags (escaping parentheses and applying existing user toggles);
   // only a verified library row may become __name__. Apply explicitly enabled
@@ -1521,6 +1630,17 @@ function commitAcSelection(index, state = acState) {
     try { acStore().recordStyleUsage?.(item.styleId || item.value); } catch { /* usage stats are optional */ }
   }
   if (onCommit) onCommit(item);
+  if (item.kind === "booru" && relatedTagsSettings().afterAutocomplete) {
+    const tagStart = start;
+    queueMicrotask(() => {
+      if (!textarea.isConnected || textarea.selectionStart !== textarea.selectionEnd) return;
+      openRelatedTags(textarea, {
+        offset: tagStart,
+        passive: true,
+        explicit: false,
+      });
+    });
+  }
 }
 
 function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecentsChanged, syntax = false, node = null } = {}) {
@@ -1573,17 +1693,20 @@ function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecents
   };
 
   const onCompositionStart = () => {
-    if (acOwner === textarea || acState?.textarea === textarea) closeAcMenu();
+    if (acOwner === textarea || acState?.textarea === textarea || isLibraryStudioOpenFor(textarea)) closeAcMenu();
   };
   const onFocus = () => {
     if (acOwner && acOwner !== textarea) closeAcMenu();
     else if (!acOwner && acState && acState.textarea !== textarea) closeAcMenu();
+    else if (isLibraryStudioOpenFor() && !isLibraryStudioOpenFor(textarea)) closeLibraryStudio({ restoreFocus: false });
   };
   const handleInput = (event) => {
     if (event?.isComposing) { onCompositionStart(); return; }
     if (suppressAutocompleteInputFor === textarea) {
+      const keepStudio = suppressAutocompleteKeepStudio;
       suppressAutocompleteInputFor = null;
-      closeAcMenu();
+      suppressAutocompleteKeepStudio = false;
+      closeAcMenu({ keepStudio });
       return;
     }
     // Some editor surfaces (notably the single-surface contenteditable used by
@@ -1602,20 +1725,31 @@ function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecents
     const fragment = findWildcardFragment(textarea.value, textarea.selectionStart);
     if (!fragment) return closeAcMenu();
     if (fragment.kind === "booru") {
+      if (relatedTagsSettings().mode === "click" && findBooruTagTokenAt(textarea.value, textarea.selectionStart)) {
+        closeAcMenu();
+        return;
+      }
       openForCurrentCaret();
       return;
     }
     openForCurrentCaret();
   };
   const onKeyup = (event) => {
+    if (isRelatedTagsOpenFor(textarea)) return;
+    if (isLibraryStudioOpenFor(textarea) && ["Home", "End"].includes(event.key)) return;
     if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) openForCurrentCaret();
   };
   const onKeydown = (event) => {
     if (isComfyQueueShortcut(event)) { closeAcMenu(); return; }
     if (event.isComposing || event.keyCode === 229) return;
+    const studioOpen = isLibraryStudioOpenFor(textarea);
+    if (studioOpen && handleLibraryStudioEditorKeyDown(event, textarea)) return;
     // Selection shortcuts belong to the editor even when an old completion
     // request/menu is still pending. Shift+arrows must extend the native range.
-    if (event.shiftKey || textarea.selectionEnd > textarea.selectionStart) closeAcMenu();
+    const isShiftNav = event.shiftKey && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key);
+    if (textarea.selectionEnd > textarea.selectionStart || isShiftNav || (event.shiftKey && !studioOpen)) {
+      closeAcMenu();
+    }
     if (event.ctrlKey && !event.altKey && !event.metaKey && event.code === "Space") {
       const fragment = findWildcardFragment(textarea.value, textarea.selectionStart);
       if (fragment?.kind === "wildcard" || fragment?.kind === "lora") {
@@ -1675,8 +1809,8 @@ function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecents
   };
   const onBlur = (event) => {
     const next = event.relatedTarget;
-    if (next && acMenu?.contains(next)) return;
-    if ((acOwner === textarea || acState?.textarea === textarea) && !acMenu?.contains(next)) closeAcMenu();
+    if (next && (acMenu?.contains(next) || isLibraryStudioElement(next))) return;
+    if ((acOwner === textarea || acState?.textarea === textarea || isLibraryStudioOpenFor(textarea)) && !acMenu?.contains(next)) closeAcMenu();
   };
 
   textarea.addEventListener("compositionstart", onCompositionStart);
@@ -1698,7 +1832,7 @@ function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecents
     textarea.removeEventListener("keyup", onKeyup);
     textarea.removeEventListener("keydown", onKeydown);
     textarea.removeEventListener("blur", onBlur);
-    if (acOwner === textarea || acState?.textarea === textarea) closeAcMenu();
+    if (acOwner === textarea || acState?.textarea === textarea || isLibraryStudioOpenFor(textarea)) closeAcMenu();
     if (textarea.__ppAutocompleteCleanup === cleanup) {
       delete textarea.__ppAutocompleteCleanup;
       textarea.__ppAcRecentsChanged = null;
@@ -1710,6 +1844,7 @@ function attachAutocomplete(textarea, { getMatches, onCommit, onInput, onRecents
 
 export function cleanupAutocomplete() {
   suppressAutocompleteInputFor = null;
+  suppressAutocompleteKeepStudio = false;
   closeAcMenu();
   unsubscribeAcLibrary?.(); unsubscribeAcLibrary = null;
   unsubscribeAcAppearance?.(); unsubscribeAcAppearance = null;
@@ -1726,7 +1861,55 @@ export function cleanupAutocomplete() {
   acMirrorDiv = null;
 }
 
+function isAcOpenFor(textarea) {
+  return Boolean(textarea && acState && acState.textarea === textarea);
+}
+
+function handleSurfaceAcKeyDown(textarea, event) {
+  if (!textarea || !acState || acState.textarea !== textarea) return false;
+  const visibleRows = acState.visible || acState.items.map((_, index) => index);
+  const count = visibleRows.length;
+  const position = visibleRows.indexOf(acState.activeIndex);
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation?.();
+    if (count) {
+      const nextIndex = visibleRows[(position + 1) % count];
+      if (!moveAcSelection(nextIndex)) renderAcMenu();
+    }
+    return true;
+  }
+  if (event.key === "ArrowUp") {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation?.();
+    if (count) {
+      const nextIndex = visibleRows[position < 0 ? count - 1 : (position - 1 + count) % count];
+      if (!moveAcSelection(nextIndex)) renderAcMenu();
+    }
+    return true;
+  }
+  if (event.key === "Enter" || event.key === "Tab") {
+    if (!count) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation?.();
+    commitAcSelection(acState.activeIndex);
+    return true;
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation?.();
+    closeAcMenu();
+    return true;
+  }
+  return false;
+}
+
 export {
   findWildcardFragment, getCaretCoords, openOrUpdateAcMenu, closeAcMenu, renderAcMenu, commitAcSelection, acState,
   shouldOpenBooruAutocomplete, shouldOpenTextAutocomplete, getBooruAutocompleteMatches, attachAutocomplete,
+  suppressNextAutocompleteInput, isAcOpenFor, handleSurfaceAcKeyDown,
 };

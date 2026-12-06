@@ -1,9 +1,10 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "source": "PYU224/tagdb-updater",
   "source_url": "https://raw.githubusercontent.com/PYU224/tagdb-updater/main/dist/danbooru.csv",
   "generated_at": "2026-10-13T04:47:00Z",
   "csv_sha256": "f42805f33a66dd718c65dcf8e756c62d2fe2197c22aac716ca2b8015e02ad409",
+  "groups_sha256": "65699e02aab5e58c32a55c229d50279f6e1ee91ec47640c5b746803944205858",
   "counts": {
     "tags": 187716,
     "aliases": 15253,
@@ -14,6 +15,13 @@
       "copyright": 20002,
       "character": 80000,
       "meta": 601
+    },
+    "relations": {
+      "groups": 62,
+      "group_members": 969,
+      "curated_edges": 417,
+      "qualifiers": 51691,
+      "head_nouns": 34738
     }
   }
 }

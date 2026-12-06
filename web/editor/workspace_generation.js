@@ -2,6 +2,7 @@ import { cloneWorkspaceData, compileWorkspace, newField, validateWorkspaceRecipe
 import { fieldVariationSource } from './recipe_variation_source.js';
 import { hideNativeWidget, queueSocketRailLayout } from '../prompt_palette_compat.js';
 import { setSocketLabel, socketConnected, socketDisplayLabel } from '../renderer/base_renderer_adapter.js';
+import { PARAMS_PROP_KEY, serializeParamValues } from './recipe_params.js';
 
 export function hasOccupiedWorkspaceFields(workspace) {
   const fields = workspace?.recipe?.fields;
@@ -471,11 +472,14 @@ export function syncWorkspaceGeneration(node, recipe) {
   const activeOutputs = new Set(recipe ? validateWorkspaceRecipe(recipe).fields.filter(f => f.hasOutput).map(f => f.id) : []);
   const outputFields = (node.outputs || []).filter(slot => slot?.name?.startsWith('field_out_'))
     .map(slot => activeOutputs.has(slot.name.slice(10)) ? slot.name.slice(10) : null);
-  const payload = recipe ? workspaceGeneration(recipe, { namespace: node.id }) : relationships || outputFields.length ? { schema:'prompt-palette.workspace-generation.v1', namespace:String(node.id), positive:String(node.widgets?.find(w => w.name === 'text')?.value || ''), negative:String(node.widgets?.find(w => w.name === 'negative_text')?.value || ''), fields:[] } : null;
+  const variables = serializeParamValues(node?.properties?.[PARAMS_PROP_KEY]);
+  const hasVariables = Object.keys(variables).length > 0;
+  const payload = recipe ? workspaceGeneration(recipe, { namespace: node.id }) : relationships || outputFields.length || hasVariables ? { schema:'prompt-palette.workspace-generation.v1', namespace:String(node.id), positive:String(node.widgets?.find(w => w.name === 'text')?.value || ''), negative:String(node.widgets?.find(w => w.name === 'negative_text')?.value || ''), fields:[] } : null;
   // Backend returns fields in this physical slot order. Null pads parked outputs
   // with empty text, so reorder/delete/draft switches cannot cross-route values.
   if (payload) payload.output_fields = outputFields;
   if (payload && relationships) payload.relationships = relationships;
+  if (payload && hasVariables) payload.variables = variables;
   const value = payload ? JSON.stringify(payload) : '';
   // Native renderer defaults cannot erase this derived execution projection.
   const projection = widget.__ppWorkspaceRuntimeProjection ||= { value: '' };

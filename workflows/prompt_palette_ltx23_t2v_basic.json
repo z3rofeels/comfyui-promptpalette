@@ -6,12 +6,12 @@
       "id": 1,
       "type": "CheckpointLoaderSimple",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
-        430,
-        105
+        450,
+        102
       ],
       "flags": {},
       "order": 0,
@@ -52,12 +52,12 @@
       "id": 2,
       "type": "LoraLoaderModelOnly",
       "pos": [
-        0,
-        235
+        28,
+        230
       ],
       "size": [
-        430,
-        125
+        450,
+        122
       ],
       "flags": {},
       "order": 1,
@@ -93,12 +93,12 @@
       "id": 3,
       "type": "LTXAVTextEncoderLoader",
       "pos": [
-        0,
-        430
+        28,
+        400
       ],
       "size": [
-        430,
-        135
+        450,
+        130
       ],
       "flags": {},
       "order": 2,
@@ -130,12 +130,12 @@
       "id": 4,
       "type": "LTXVAudioVAELoader",
       "pos": [
-        0,
-        635
+        28,
+        578
       ],
       "size": [
-        430,
-        100
+        450,
+        96
       ],
       "flags": {},
       "order": 3,
@@ -165,12 +165,12 @@
       "id": 5,
       "type": "PromptPaletteEditor",
       "pos": [
-        520,
-        60
+        578,
+        80
       ],
       "size": [
-        520,
-        380
+        880,
+        450
       ],
       "flags": {},
       "order": 4,
@@ -461,7 +461,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Midnight Plum"
       },
       "widgets_values": [
         "Wide establishing shot inside a small neighborhood bakery just before opening. A baker dusts flour across a wooden counter and slides a tray of golden croissants toward the front display., Slow, steady dolly forward at eye level, keeping the counter and warm display case in sharp focus., Fine flour particles drift gently through sunbeams; faint steam rises from freshly baked loaves., Warm morning sunlight streaming through tall front windows, cozy inviting atmosphere., Natural cinematic realism, rich wood and crust textures, gentle ambient sound of quiet kitchen prep.",
@@ -469,8 +470,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Scene & Audio Cues",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#b98cff",
+      "bgcolor": "#171020",
       "widgets_values_named": {
         "text": "Wide establishing shot inside a small neighborhood bakery just before opening. A baker dusts flour across a wooden counter and slides a tray of golden croissants toward the front display., Slow, steady dolly forward at eye level, keeping the counter and warm display case in sharp focus., Fine flour particles drift gently through sunbeams; faint steam rises from freshly baked loaves., Warm morning sunlight streaming through tall front windows, cozy inviting atmosphere., Natural cinematic realism, rich wood and crust textures, gentle ambient sound of quiet kitchen prep.",
         "seed": 0,
@@ -484,12 +485,12 @@
       "id": 6,
       "type": "PromptPaletteEditor",
       "pos": [
-        520,
-        510
+        578,
+        580
       ],
       "size": [
-        520,
-        250
+        880,
+        210
       ],
       "flags": {},
       "order": 5,
@@ -775,7 +776,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Midnight Plum"
       },
       "widgets_values": [
         "pc game, console game, video game, ugly, blurry, low quality, deformed, distorted proportions, watermark, text, logo, cartoon, childish, 3d render",
@@ -783,8 +785,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Negative",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#b98cff",
+      "bgcolor": "#171020",
       "widgets_values_named": {
         "text": "pc game, console game, video game, ugly, blurry, low quality, deformed, distorted proportions, watermark, text, logo, cartoon, childish, 3d render",
         "seed": 0,
@@ -798,12 +800,12 @@
       "id": 7,
       "type": "LTXVConditioning",
       "pos": [
-        1130,
-        60
+        1558,
+        80
       ],
       "size": [
-        360,
-        120
+        390,
+        114
       ],
       "flags": {},
       "order": 6,
@@ -851,12 +853,12 @@
       "id": 8,
       "type": "EmptyLTXVLatentVideo",
       "pos": [
-        1130,
-        250
+        1558,
+        242
       ],
       "size": [
-        360,
-        180
+        390,
+        174
       ],
       "flags": {},
       "order": 7,
@@ -889,12 +891,12 @@
       "id": 9,
       "type": "LTXVEmptyLatentAudio",
       "pos": [
-        1130,
-        500
+        1558,
+        464
       ],
       "size": [
-        360,
-        160
+        390,
+        152
       ],
       "flags": {},
       "order": 8,
@@ -932,12 +934,12 @@
       "id": 10,
       "type": "LTXVConcatAVLatent",
       "pos": [
-        1130,
-        730
+        1558,
+        664
       ],
       "size": [
-        360,
-        100
+        390,
+        96
       ],
       "flags": {},
       "order": 9,
@@ -976,12 +978,12 @@
       "id": 11,
       "type": "CFGGuider",
       "pos": [
-        1580,
-        390
+        578,
+        1218
       ],
       "size": [
-        440,
-        130
+        400,
+        124
       ],
       "flags": {},
       "order": 10,
@@ -1027,12 +1029,12 @@
       "id": 12,
       "type": "RandomNoise",
       "pos": [
-        1580,
-        60
+        578,
+        944
       ],
       "size": [
-        440,
-        105
+        400,
+        100
       ],
       "flags": {},
       "order": 11,
@@ -1063,12 +1065,12 @@
       "id": 13,
       "type": "KSamplerSelect",
       "pos": [
-        1580,
-        235
+        578,
+        1090
       ],
       "size": [
-        440,
-        85
+        400,
+        82
       ],
       "flags": {},
       "order": 12,
@@ -1098,12 +1100,12 @@
       "id": 14,
       "type": "ManualSigmas",
       "pos": [
-        1580,
-        590
+        578,
+        1388
       ],
       "size": [
-        440,
-        110
+        400,
+        106
       ],
       "flags": {},
       "order": 13,
@@ -1133,11 +1135,11 @@
       "id": 15,
       "type": "SamplerCustomAdvanced",
       "pos": [
-        2080,
-        260
+        1018,
+        1074
       ],
       "size": [
-        320,
+        340,
         200
       ],
       "flags": {},
@@ -1197,12 +1199,12 @@
       "id": 16,
       "type": "LTXVSeparateAVLatent",
       "pos": [
-        2490,
-        260
+        1458,
+        944
       ],
       "size": [
         310,
-        110
+        106
       ],
       "flags": {},
       "order": 15,
@@ -1243,12 +1245,12 @@
       "id": 17,
       "type": "VAEDecode",
       "pos": [
-        2860,
-        140
+        1458,
+        1096
       ],
       "size": [
         310,
-        90
+        86
       ],
       "flags": {},
       "order": 16,
@@ -1287,12 +1289,12 @@
       "id": 18,
       "type": "LTXVAudioVAEDecode",
       "pos": [
-        2860,
-        300
+        1458,
+        1228
       ],
       "size": [
         310,
-        90
+        86
       ],
       "flags": {},
       "order": 17,
@@ -1331,12 +1333,12 @@
       "id": 19,
       "type": "CreateVideo",
       "pos": [
-        2860,
-        460
+        1458,
+        1360
       ],
       "size": [
         310,
-        120
+        114
       ],
       "flags": {},
       "order": 18,
@@ -1379,12 +1381,12 @@
       "id": 20,
       "type": "SaveVideo",
       "pos": [
-        3230,
-        140
+        1808,
+        964
       ],
       "size": [
-        480,
-        440
+        440,
+        420
       ],
       "flags": {},
       "order": 19,
@@ -1421,11 +1423,11 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        2276,
+        112
       ],
       "flags": {},
       "order": 20,
@@ -1465,12 +1467,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        864
       ],
       "size": [
-        420,
-        410
+        506,
+        380
       ],
       "flags": {},
       "order": 21,
@@ -1510,12 +1512,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        534
+        0,
+        1268
       ],
       "size": [
-        420,
-        255
+        506,
+        235
       ],
       "flags": {},
       "order": 22,
@@ -1554,12 +1556,12 @@
       "id": 24,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 23,
@@ -1803,22 +1805,22 @@
     {
       "title": "1 · Load Checkpoint, Distilled LoRA & AV Encoders",
       "bounding": [
-        -24,
-        -18,
-        478,
-        779
+        0,
+        0,
+        506,
+        704
       ],
       "color": "#263f52",
-      "font_size": 22,
+      "font_size": 20,
       "flags": {}
     },
     {
       "title": "2 · Write Scene & Audio Prompt",
       "bounding": [
-        496,
-        -18,
-        568,
-        804
+        550,
+        0,
+        936,
+        820
       ],
       "color": "#5c4324",
       "font_size": 22,
@@ -1827,10 +1829,10 @@
     {
       "title": "3 · 24 fps Conditioning & AV Latents",
       "bounding": [
-        1106,
-        -18,
-        408,
-        874
+        1530,
+        0,
+        446,
+        790
       ],
       "color": "#3e3359",
       "font_size": 22,
@@ -1839,10 +1841,10 @@
     {
       "title": "4 · Distilled 8-Step Sampling",
       "bounding": [
-        1556,
-        -18,
-        868,
-        744
+        550,
+        864,
+        836,
+        660
       ],
       "color": "#24473d",
       "font_size": 22,
@@ -1851,10 +1853,10 @@
     {
       "title": "5 · Decode Video + Audio & Save",
       "bounding": [
-        2466,
-        62,
-        1268,
-        544
+        1430,
+        864,
+        846,
+        640
       ],
       "color": "#383d47",
       "font_size": 22,
@@ -1864,10 +1866,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.56,
+      "scale": 0.55,
       "offset": [
-        560,
-        220
+        56,
+        254
       ]
     }
   },

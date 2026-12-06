@@ -1459,7 +1459,7 @@ export function installStyleSelector({
   };
   const closeForOtherTool = (e) => {
     const action = e.target.closest?.("[data-act]")?.dataset.act;
-    if (!sidecar.hidden && ["picker", "loras", "edit", "importImage", "settings", "stash", "recipesShortcut", "variations", "ioRailToggle", "zenToggle"].includes(action)) {
+    if (!sidecar.hidden && ["picker", "loras", "mossLayout", "edit", "importImage", "settings", "stash", "recipesShortcut", "variations", "ioRailToggle", "zenToggle"].includes(action)) {
       close();
     }
   };

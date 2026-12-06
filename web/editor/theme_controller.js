@@ -26,6 +26,29 @@ export function createThemeController(ctx) {
   } = ctx;
   const settingsRoot = settingsPopup || root;
 
+  // Initialize UI theme state before any font/swatch helpers run synchronously
+  // during setup (hoisted function declarations would otherwise hit TDZ on
+  // `customUiThemes` / `activeUiThemeName`).
+  let customUiThemes = loadUiThemes();
+  let activeUiThemeName = loadActiveUiThemeName();
+  let suppressLocalAppearanceSync = false;
+  let settingsUiDirty = false;
+  function isSettingsOpen() { return !settingsPopup || !settingsPopup.hidden; }
+
+  function allUiThemes() { return { ...BUILTIN_UI_THEMES, ...customUiThemes }; }
+  function isBuiltinUiTheme(name) { return !!BUILTIN_UI_THEMES[name] && !customUiThemes[name]; }
+  if (!allUiThemes()[activeUiThemeName]) activeUiThemeName = "Cinder";
+
+  function nodeOverrideUiThemeName() {
+    const raw = node?.properties?.prompt_palette_ui_theme;
+    if (typeof raw !== "string" || !raw.trim()) return "";
+    const normalized = normalizeUiThemeName(raw.trim());
+    return allUiThemes()[normalized] ? normalized : "";
+  }
+  function effectiveUiThemeName() {
+    return nodeOverrideUiThemeName() || activeUiThemeName;
+  }
+
   const fontFamilyInput = el("fontFamilyInput");
   const fontStatus = el("fontStatus");
   const editorFontRange = el("editorFontRange"), editorFontOut = el("editorFontOut");
@@ -40,8 +63,8 @@ export function createThemeController(ctx) {
   }
 
   function interfaceTextColor() {
-    const name = loadActiveUiThemeName();
-    const colors = loadUiThemes()[name] || BUILTIN_UI_THEMES[name] || BUILTIN_UI_THEMES.Cinder;
+    const name = effectiveUiThemeName();
+    const colors = allUiThemes()[name] || BUILTIN_UI_THEMES.Cinder;
     return sanitizeHexColor(colors.text, BUILTIN_UI_THEMES.Cinder.text);
   }
   function resolvedPromptTextColor() {
@@ -182,11 +205,15 @@ export function createThemeController(ctx) {
   const booruAutocompleteMode = el("booruAutocompleteMode");
   const booruAutocompleteMinChars = el("booruAutocompleteMinChars");
   const toggleAutocompletePreviews = el("toggleAutocompletePreviews");
+  const toggleLibraryStudioAutocomplete = el("toggleLibraryStudioAutocomplete");
   const booruSourceDatabase = el("booruSourceDatabase");
   const booruSourceCustomWords = el("booruSourceCustomWords");
   const toggleBooruPromptColorsCb = el("toggleBooruPromptColors");
+  const relatedTagsModeSelect = el("relatedTagsMode");
+  const toggleRelatedTagsAfterAcCb = el("toggleRelatedTagsAfterAc");
   const toggleAnimaArtistFormatting = el("toggleAnimaArtistFormatting");
   const toggleStyleSelectorCb = el("toggleStyleSelector");
+  const toggleMossLayoutCb = el("toggleMossLayout");
   const toggleStyleAutocompleteCb = el("toggleStyleAutocomplete");
   const styleAutocompleteModeSelect = el("styleAutocompleteMode");
   const styleModelFilterSelect = el("styleModelFilter");
@@ -492,7 +519,7 @@ export function createThemeController(ctx) {
   });
 
   function buildThemePack() {
-    const colors = (typeof allUiThemes === "function" ? allUiThemes()[activeUiThemeName] : null) || BUILTIN_UI_THEMES.Cinder;
+    const colors = allUiThemes()[activeUiThemeName] || BUILTIN_UI_THEMES.Cinder;
     return {
       schema: "comfyui.prompt-palette.theme",
       version: 4,
@@ -519,9 +546,9 @@ export function createThemeController(ctx) {
       },
       layout: Object.fromEntries(Object.entries(theme).filter(([key]) => key.startsWith("show") || [
         "syntaxInjectorEnabled", "promptHistoryEnabled", "starterPacksEnabled", "booruAutocompleteEnabled",
-        "booruAutocompleteMode", "booruAutocompleteMinChars", "booruSourceDatabase", "booruSourceCustomWords", "booruPromptColors", "animaArtistFormatting",
-        "styleSelectorEnabled", "styleAutocompleteEnabled", "styleAutocompleteMode", "styleModelFilter", "styleMossDialect",
-        "autocompletePreviews", "autocompleteRecentLimit", "zenMode", "layoutPreset", "dayTheme", "nightTheme", "toolbarMode", "toolbarScale", "toolbarSize", "toolbarOrder", "statusBarMode",
+        "booruAutocompleteMode", "booruAutocompleteMinChars", "booruSourceDatabase", "booruSourceCustomWords", "booruPromptColors", "relatedTagsMode", "relatedTagsAfterAutocomplete", "animaArtistFormatting",
+        "styleSelectorEnabled", "mossLayoutEnabled", "styleAutocompleteEnabled", "styleAutocompleteMode", "styleModelFilter", "styleMossDialect",
+        "autocompletePreviews", "libraryStudioAutocomplete", "autocompleteRecentLimit", "zenMode", "layoutPreset", "dayTheme", "nightTheme", "toolbarMode", "toolbarScale", "toolbarSize", "toolbarOrder", "statusBarMode",
         "workspaceSnapGrid", "fieldEditorColumns", "fieldEditorMinHeight", "fieldColorTarget",
       ].includes(key))),
     };
@@ -605,6 +632,8 @@ export function createThemeController(ctx) {
         if (!(key in defaults) || !["boolean", "string", "number"].includes(typeof value)) continue;
         if (key === "booruAutocompleteMode") {
           theme[key] = ["auto", "onDemand", "off"].includes(value) ? value : "off";
+        } else if (key === "relatedTagsMode") {
+          theme[key] = ["click", "modifier", "manual", "disabled"].includes(value) ? value : "click";
         } else if (key === "styleAutocompleteMode") {
           theme[key] = ["auto", "onDemand", "off"].includes(value) ? value : "off";
         } else if (key === "styleModelFilter") {
@@ -623,8 +652,9 @@ export function createThemeController(ctx) {
       }
       const legacyKeys = TOOLBAR_BUTTONS
         .map(([, key]) => key)
-        .filter((key) => !["showImportImageBtn", "showLorasBtn", "showRefineBtn", "showIoBtn", "showZenBtn"].includes(key));
+        .filter((key) => !["showImportImageBtn", "showLorasBtn", "showGenerationsBtn", "showRefineBtn", "showIoBtn", "showZenBtn"].includes(key));
       const legacyPackAllOff = legacyKeys.every((key) => pack.layout[key] === false);
+      if (!Object.hasOwn(pack.layout, "showGenerationsBtn") && (pack.layout.layoutPreset === "minimal" || legacyPackAllOff)) theme.showGenerationsBtn = false;
       if (!Object.hasOwn(pack.layout, "showRefineBtn") && (pack.layout.layoutPreset === "minimal" || legacyPackAllOff)) theme.showRefineBtn = false;
       if (!Object.hasOwn(pack.layout, "showZenBtn") && (pack.layout.layoutPreset === "minimal" || legacyPackAllOff)) theme.showZenBtn = false;
       if (!Object.hasOwn(pack.layout, "showIoBtn") && legacyPackAllOff) theme.showIoBtn = false;
@@ -674,6 +704,9 @@ export function createThemeController(ctx) {
     if (!ok) return;
     Object.assign(theme, defaultTheme());
     ctx.state.powerTools = replacePowerToolPreferences({});
+    if (node?.properties && Object.prototype.hasOwnProperty.call(node.properties, "prompt_palette_ui_theme")) {
+      delete node.properties.prompt_palette_ui_theme;
+    }
     activeUiThemeName = "Cinder";
     activeThemePackId = primaryPackForTheme(activeUiThemeName)?.id || "all";
     saveActiveUiThemeName(activeUiThemeName);
@@ -697,18 +730,8 @@ export function createThemeController(ctx) {
   const helpSearch = el("helpSearch");
   const helpResults = el("helpResults");
 
-  let customUiThemes = loadUiThemes();
-  let activeUiThemeName = loadActiveUiThemeName();
-  let suppressLocalAppearanceSync = false;
-  let settingsUiDirty = false;
-  function isSettingsOpen() { return !settingsPopup || !settingsPopup.hidden; }
-
-  function allUiThemes() { return { ...BUILTIN_UI_THEMES, ...customUiThemes }; }
-  function isBuiltinUiTheme(name) { return !!BUILTIN_UI_THEMES[name] && !customUiThemes[name]; }
-  if (!allUiThemes()[activeUiThemeName]) activeUiThemeName = "Cinder";
-
   function applyUiTheme({ skipRender = false } = {}) {
-    const t = allUiThemes()[activeUiThemeName] || BUILTIN_UI_THEMES.Cinder;
+    const t = allUiThemes()[effectiveUiThemeName()] || BUILTIN_UI_THEMES.Cinder;
     const effects = promptPaletteEffectSettings(theme);
     const typography = currentTypography();
     clearLegacyPromptPaletteGlobalTheme();
@@ -784,8 +807,11 @@ export function createThemeController(ctx) {
   function selectUiTheme(name, { preservePack = false } = {}) {
     const normalized = normalizeUiThemeName(String(name || ""));
     if (!allUiThemes()[normalized]) return false;
+    const hadNodeOverride = !!(node?.properties && Object.prototype.hasOwnProperty.call(node.properties, "prompt_palette_ui_theme"));
+    if (hadNodeOverride) delete node.properties.prompt_palette_ui_theme;
     if (!preservePack) activeThemePackId = primaryPackForTheme(normalized)?.id || (customUiThemes[normalized] ? "custom" : activeThemePackId);
     if (normalized === activeUiThemeName) {
+      if (hadNodeOverride) applyUiTheme();
       if (isSettingsOpen()) refreshUiThemeUI();
       else settingsUiDirty = true;
       return true;
@@ -823,9 +849,10 @@ export function createThemeController(ctx) {
       const c = themes[name] || {};
       return `${name}:${c.bg}:${c["panel-bg"]}:${c.surface}:${c.border}:${c.accent}:${c.text}`;
     }).join("\0");
+    const currentThemeName = effectiveUiThemeName();
     if (uiThemeGallery.dataset.galleryKey === galleryKey) {
       for (const button of uiThemeGallery.querySelectorAll("[data-theme-name]")) {
-        const active = button.dataset.themeName === activeUiThemeName;
+        const active = button.dataset.themeName === currentThemeName;
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
       }
@@ -838,9 +865,9 @@ export function createThemeController(ctx) {
       const pack = primaryPackForTheme(name);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `wg-theme-gallery-card${name === activeUiThemeName ? " active" : ""}`;
+      button.className = `wg-theme-gallery-card${name === currentThemeName ? " active" : ""}`;
       button.dataset.themeName = name;
-      button.setAttribute("aria-pressed", String(name === activeUiThemeName));
+      button.setAttribute("aria-pressed", String(name === currentThemeName));
       button.setAttribute("aria-label", `Use ${name} interface theme`);
       button.title = `Use ${name}${isBuiltinUiTheme(name) ? "" : " custom theme"}`;
       button.style.setProperty("--theme-bg", sanitizeHexColor(colors.bg, BUILTIN_UI_THEMES.Cinder.bg));
@@ -899,10 +926,11 @@ export function createThemeController(ctx) {
     updateThemeJson();
   });
   function updateUiThemePreview() {
-    const t = allUiThemes()[activeUiThemeName] || BUILTIN_UI_THEMES.Cinder;
-    if (uiThemeActiveName) uiThemeActiveName.textContent = activeUiThemeName;
+    const displayName = effectiveUiThemeName();
+    const t = allUiThemes()[displayName] || BUILTIN_UI_THEMES.Cinder;
+    if (uiThemeActiveName) uiThemeActiveName.textContent = displayName;
     if (uiThemeActivePack) {
-      const pack = primaryPackForTheme(activeUiThemeName);
+      const pack = primaryPackForTheme(displayName);
       uiThemeActivePack.textContent = pack ? `${pack.name} · ${themeTone(t)}` : `My Themes · ${themeTone(t)}`;
     }
   }
@@ -999,19 +1027,19 @@ export function createThemeController(ctx) {
   const TOOLBAR_KEYS = TOOLBAR_BTN_TOGGLES.map(([, key]) => key);
   const LAYOUT_PRESETS = {
     minimal: {
-      showGalleryBtn: true, showLorasBtn: false, showEditBtn: false, showImportImageBtn: false, showRecipesBtn: false, showStashBtn: false, showSlotsBtn: false,
+      showGalleryBtn: true, showLorasBtn: false, showGenerationsBtn: false, showEditBtn: false, showImportImageBtn: false, showRecipesBtn: false, showStashBtn: false, showSlotsBtn: false,
       showRefreshBtn: false, showUndoBtn: false, showRedoBtn: false, showResolveBtn: true, showRefineBtn: false,
       showCopyBtn: true, showClearBtn: false, showIoBtn: true, showZenBtn: false, showSeedControls: false, seedFortuneEnabled: false, showDayNightBtn: false,
       syntaxInjectorEnabled: false,
     },
     balanced: {
-      showGalleryBtn: true, showLorasBtn: true, showEditBtn: true, showImportImageBtn: true, showRecipesBtn: true, showStashBtn: true, showSlotsBtn: true,
+      showGalleryBtn: true, showLorasBtn: true, showGenerationsBtn: true, showEditBtn: true, showImportImageBtn: true, showRecipesBtn: true, showStashBtn: true, showSlotsBtn: true,
       showRefreshBtn: true, showUndoBtn: true, showRedoBtn: true, showResolveBtn: true, showRefineBtn: true,
       showCopyBtn: true, showClearBtn: true, showIoBtn: true, showZenBtn: true, showSeedControls: false, seedFortuneEnabled: true, showDayNightBtn: true,
       syntaxInjectorEnabled: true,
     },
     studio: {
-      showGalleryBtn: true, showLorasBtn: true, showEditBtn: true, showImportImageBtn: true, showRecipesBtn: true, showStashBtn: true, showSlotsBtn: true,
+      showGalleryBtn: true, showLorasBtn: true, showGenerationsBtn: true, showEditBtn: true, showImportImageBtn: true, showRecipesBtn: true, showStashBtn: true, showSlotsBtn: true,
       showRefreshBtn: true, showUndoBtn: true, showRedoBtn: true, showResolveBtn: true, showRefineBtn: true,
       showCopyBtn: true, showClearBtn: true, showIoBtn: true, showZenBtn: true, showSeedControls: true, seedFortuneEnabled: true, showDayNightBtn: true,
       syntaxInjectorEnabled: true,
@@ -1085,6 +1113,7 @@ export function createThemeController(ctx) {
   }
   function refreshToolbarSettingsUI() {
     if (toggleAutocompletePreviews) toggleAutocompletePreviews.checked = theme.autocompletePreviews !== false;
+    if (toggleLibraryStudioAutocomplete) toggleLibraryStudioAutocomplete.checked = theme.libraryStudioAutocomplete === true;
     if (toggleSeedControlsCb) toggleSeedControlsCb.checked = !!theme.showSeedControls;
     if (toggleSeedFortuneCb) toggleSeedFortuneCb.checked = theme.seedFortuneEnabled !== false;
     const fieldPreferences = normalizeFieldEditorPreferences(theme);
@@ -1104,8 +1133,14 @@ export function createThemeController(ctx) {
     booruSourceDatabase.checked = theme.booruSourceDatabase !== false;
     booruSourceCustomWords.checked = theme.booruSourceCustomWords !== false;
     toggleBooruPromptColorsCb.checked = theme.booruPromptColors !== false;
+    if (relatedTagsModeSelect) relatedTagsModeSelect.value = ["click", "modifier", "manual", "disabled"].includes(theme.relatedTagsMode) ? theme.relatedTagsMode : "click";
+    if (toggleRelatedTagsAfterAcCb) {
+      toggleRelatedTagsAfterAcCb.checked = theme.relatedTagsAfterAutocomplete === true;
+      toggleRelatedTagsAfterAcCb.disabled = theme.relatedTagsMode === "disabled";
+    }
     toggleAnimaArtistFormatting.checked = theme.animaArtistFormatting === true;
     if (toggleStyleSelectorCb) toggleStyleSelectorCb.checked = theme.styleSelectorEnabled === true;
+    if (toggleMossLayoutCb) toggleMossLayoutCb.checked = theme.mossLayoutEnabled === true;
     if (toggleStyleAutocompleteCb) toggleStyleAutocompleteCb.checked = theme.styleAutocompleteEnabled === true;
     if (styleAutocompleteModeSelect) styleAutocompleteModeSelect.value = ["auto", "onDemand", "off"].includes(theme.styleAutocompleteMode) ? theme.styleAutocompleteMode : "off";
     if (styleModelFilterSelect) styleModelFilterSelect.value = ["auto", "both", "krea2", "moss"].includes(theme.styleModelFilter) ? theme.styleModelFilter : "auto";
@@ -1164,7 +1199,7 @@ export function createThemeController(ctx) {
     });
   }
   function updateDayNightIcon() {
-    const inNight = theme.nightTheme && activeUiThemeName === theme.nightTheme;
+    const inNight = theme.nightTheme && effectiveUiThemeName() === theme.nightTheme;
     const caption = dayNightBtn.querySelector(".wg-toolbar-caption");
     dayNightBtn.innerHTML = svgIcon(inNight ? "sun" : "moon");
     if (caption) dayNightBtn.appendChild(caption);
@@ -1256,6 +1291,10 @@ export function createThemeController(ctx) {
     theme.autocompletePreviews = toggleAutocompletePreviews.checked;
     saveTheme(theme); updateThemeJson();
   });
+  toggleLibraryStudioAutocomplete?.addEventListener("change", () => {
+    theme.libraryStudioAutocomplete = toggleLibraryStudioAutocomplete.checked;
+    saveTheme(theme); updateThemeJson();
+  });
   toggleBooruAutocompleteCb.addEventListener("change", () => {
     theme.booruAutocompleteEnabled = toggleBooruAutocompleteCb.checked;
     if (theme.booruAutocompleteEnabled && theme.booruAutocompleteMode === "off") theme.booruAutocompleteMode = "auto";
@@ -1283,6 +1322,17 @@ export function createThemeController(ctx) {
     render();
     updateThemeJson();
   });
+  relatedTagsModeSelect?.addEventListener("change", () => {
+    theme.relatedTagsMode = ["click", "modifier", "manual", "disabled"].includes(relatedTagsModeSelect.value) ? relatedTagsModeSelect.value : "click";
+    if (toggleRelatedTagsAfterAcCb) toggleRelatedTagsAfterAcCb.disabled = theme.relatedTagsMode === "disabled";
+    saveTheme(theme);
+    updateThemeJson();
+  });
+  toggleRelatedTagsAfterAcCb?.addEventListener("change", () => {
+    theme.relatedTagsAfterAutocomplete = toggleRelatedTagsAfterAcCb.checked;
+    saveTheme(theme);
+    updateThemeJson();
+  });
   toggleAnimaArtistFormatting.addEventListener("change", () => {
     theme.animaArtistFormatting = toggleAnimaArtistFormatting.checked;
     saveTheme(theme);
@@ -1290,6 +1340,12 @@ export function createThemeController(ctx) {
   });
   toggleStyleSelectorCb?.addEventListener("change", () => {
     theme.styleSelectorEnabled = toggleStyleSelectorCb.checked;
+    saveTheme(theme);
+    applyToolbarSettings();
+    updateThemeJson();
+  });
+  toggleMossLayoutCb?.addEventListener("change", () => {
+    theme.mossLayoutEnabled = toggleMossLayoutCb.checked;
     saveTheme(theme);
     applyToolbarSettings();
     updateThemeJson();
@@ -1384,7 +1440,7 @@ export function createThemeController(ctx) {
     updateDayNightIcon();
   });
   dayNightBtn.addEventListener("click", () => {
-    const target = activeUiThemeName === theme.nightTheme ? theme.dayTheme : theme.nightTheme;
+    const target = effectiveUiThemeName() === theme.nightTheme ? theme.dayTheme : theme.nightTheme;
     selectUiTheme(target);
   });
 
@@ -1435,6 +1491,9 @@ export function createThemeController(ctx) {
     if (!ok) return;
     delete customUiThemes[doomed];
     saveUiThemes(customUiThemes);
+    if (node?.properties && Object.prototype.hasOwnProperty.call(node.properties, "prompt_palette_ui_theme")) {
+      delete node.properties.prompt_palette_ui_theme;
+    }
     activeUiThemeName = "Cinder";
     activeThemePackId = primaryPackForTheme(activeUiThemeName)?.id || "all";
     saveActiveUiThemeName(activeUiThemeName);
@@ -1506,7 +1565,7 @@ export function createThemeController(ctx) {
       colors: `${activeName}|${activeColors}`,
       typography: `${t.fontFamily || ""}|${t.editorFontSize}|${t.uiFontScale}|${t.menuScale}|${t.promptTextColorMode}|${t.promptTextColor}`,
       effects: `${t.cornerRadius ?? 10}`,
-      toolbar: `${t.toolbarMode}|${t.toolbarSize}|${t.toolbarScale}|${(t.toolbarOrder || []).join(",")}|${t.showSeedControls}|${t.seedFortuneEnabled}|${t.showDayNightBtn}|${t.showPositiveAntonymsBtn}|${t.styleSelectorEnabled}|${buttonStates}|${t.layoutPreset}`,
+      toolbar: `${t.toolbarMode}|${t.toolbarSize}|${t.toolbarScale}|${(t.toolbarOrder || []).join(",")}|${t.showSeedControls}|${t.seedFortuneEnabled}|${t.showDayNightBtn}|${t.showPositiveAntonymsBtn}|${t.styleSelectorEnabled}|${t.mossLayoutEnabled}|${buttonStates}|${t.layoutPreset}`,
       render: `${t.booruPromptColors}|${t.hueRotate}|${t.saturation}|${JSON.stringify(t.categoryPins || {})}|${JSON.stringify(t.booruColors || {})}|${!!t.booruColorsCustomized}`,
     };
   }
@@ -1594,7 +1653,7 @@ export function createThemeController(ctx) {
     applyZenMode,
     renderHelpResults,
     syncSettingsUiIfDirty,
-    toggleDayNight: () => selectUiTheme(activeUiThemeName === theme.nightTheme ? theme.dayTheme : theme.nightTheme),
+    toggleDayNight: () => selectUiTheme(effectiveUiThemeName() === theme.nightTheme ? theme.dayTheme : theme.nightTheme),
     toggleZenMode,
     cleanup: cleanupAppearanceSync,
   };

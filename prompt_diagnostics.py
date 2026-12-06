@@ -225,14 +225,21 @@ def inspect_embeddings(text, available=None):
     return result
 
 
-def inspect_resolved_prompt(resolved, segments, available=None, target_profile: str = ""):
+def inspect_resolved_prompt(resolved, segments, available=None, target_profile: str = "", token_budget: dict | None = None):
     weighted = [{"text": phrase, "weight": weight} for phrase, weight in segments if weight != 1.0][:64]
+    if token_budget and not token_budget.get("chunked", True):
+        budget = int(token_budget.get("budget") or 256)
+        label = str(token_budget.get("label") or "Encoder")
+        est_note = "Estimated offline subword count" if token_budget.get("estimated") else "Measured from connected tokenizer"
+        token_note = f"{label} budget ({budget} tokens, unchunked). {est_note}; embedding names are counted as text."
+    else:
+        token_note = "CLIP-L reference tokenizer; not a measurement of the connected encoder. Embedding names are counted as text, without loading their vectors."
     payload = {
         "weights": weighted,
         "embeddings": inspect_embeddings(resolved, available),
         "duplicates": find_duplicate_clauses(resolved),
         "weight_note": "Explicit numeric source weights, including multiplied nested weights. Encoder support and output formatting determine their effect.",
-        "token_note": "CLIP-L reference tokenizer; not a measurement of the connected encoder. Embedding names are counted as text, without loading their vectors.",
+        "token_note": token_note,
     }
     if target_profile:
         payload["mismatches"] = detect_model_syntax_mismatches(resolved, target_profile)

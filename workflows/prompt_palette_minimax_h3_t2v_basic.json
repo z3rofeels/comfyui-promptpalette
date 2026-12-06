@@ -6,12 +6,12 @@
       "id": 1,
       "type": "UNETLoader",
       "pos": [
-        0,
-        60
+        28,
+        80
       ],
       "size": [
-        420,
-        110
+        450,
+        108
       ],
       "flags": {},
       "order": 0,
@@ -41,12 +41,12 @@
       "id": 2,
       "type": "CLIPLoader",
       "pos": [
-        0,
-        240
+        28,
+        236
       ],
       "size": [
-        420,
-        130
+        450,
+        128
       ],
       "flags": {},
       "order": 1,
@@ -77,12 +77,12 @@
       "id": 3,
       "type": "VAELoader",
       "pos": [
-        0,
-        440
+        28,
+        412
       ],
       "size": [
-        420,
-        90
+        450,
+        88
       ],
       "flags": {},
       "order": 2,
@@ -112,12 +112,12 @@
       "id": 4,
       "type": "VAELoader",
       "pos": [
-        0,
-        600
+        28,
+        548
       ],
       "size": [
-        420,
-        90
+        450,
+        88
       ],
       "flags": {},
       "order": 3,
@@ -146,12 +146,12 @@
       "id": 5,
       "type": "PromptPaletteEditor",
       "pos": [
-        510,
-        60
+        578,
+        80
       ],
       "size": [
-        540,
-        580
+        880,
+        620
       ],
       "flags": {},
       "order": 4,
@@ -443,7 +443,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Lime Fizz"
       },
       "widgets_values": [
         "[Shot 1] A lone traveler in a weathered coat walks steadily along a rain-slicked cobblestone alley, pausing to look up at a glowing lantern sign., Smooth tracking shot from behind, slowly arcing around to a medium three-quarter profile., Light drizzle falls through warm lantern haze; puddles reflect amber and slate highlights., Moody dusk blue ambient light contrasted with warm tungsten practicals., Live-action cinema, 35mm anamorphic texture, restrained natural motion and atmospheric depth.",
@@ -451,8 +452,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette · Multimodal Shot Script (STRING)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#b9e85a",
+      "bgcolor": "#17220f",
       "widgets_values_named": {
         "text": "[Shot 1] A lone traveler in a weathered coat walks steadily along a rain-slicked cobblestone alley, pausing to look up at a glowing lantern sign., Smooth tracking shot from behind, slowly arcing around to a medium three-quarter profile., Light drizzle falls through warm lantern haze; puddles reflect amber and slate highlights., Moody dusk blue ambient light contrasted with warm tungsten practicals., Live-action cinema, 35mm anamorphic texture, restrained natural motion and atmospheric depth.",
         "seed": 0,
@@ -466,12 +467,12 @@
       "id": 6,
       "type": "MiniMaxH3ImageToVideo",
       "pos": [
-        1140,
-        100
+        1558,
+        80
       ],
       "size": [
-        410,
-        420
+        420,
+        440
       ],
       "flags": {},
       "order": 5,
@@ -565,12 +566,12 @@
       "id": 7,
       "type": "RandomNoise",
       "pos": [
-        1640,
-        60
+        578,
+        854
       ],
       "size": [
-        320,
-        100
+        340,
+        98
       ],
       "flags": {},
       "order": 6,
@@ -600,12 +601,12 @@
       "id": 8,
       "type": "KSamplerSelect",
       "pos": [
-        1640,
-        230
+        578,
+        1000
       ],
       "size": [
-        320,
-        80
+        340,
+        82
       ],
       "flags": {},
       "order": 7,
@@ -634,12 +635,12 @@
       "id": 9,
       "type": "BasicScheduler",
       "pos": [
-        1640,
-        380
+        578,
+        1130
       ],
       "size": [
-        320,
-        125
+        340,
+        120
       ],
       "flags": {},
       "order": 8,
@@ -676,12 +677,12 @@
       "id": 10,
       "type": "BasicGuider",
       "pos": [
-        2020,
-        100
+        958,
+        872
       ],
       "size": [
-        320,
-        95
+        340,
+        96
       ],
       "flags": {},
       "order": 9,
@@ -719,12 +720,12 @@
       "id": 11,
       "type": "SamplerCustomAdvanced",
       "pos": [
-        2020,
-        265
+        958,
+        1020
       ],
       "size": [
-        320,
-        195
+        340,
+        196
       ],
       "flags": {},
       "order": 10,
@@ -783,12 +784,12 @@
       "id": 12,
       "type": "VAEDecode",
       "pos": [
-        2430,
-        80
+        1398,
+        854
       ],
       "size": [
-        290,
-        90
+        310,
+        88
       ],
       "flags": {},
       "order": 11,
@@ -826,12 +827,12 @@
       "id": 13,
       "type": "VAEDecodeAudio",
       "pos": [
-        2430,
-        240
+        1398,
+        990
       ],
       "size": [
-        290,
-        90
+        310,
+        88
       ],
       "flags": {},
       "order": 12,
@@ -869,12 +870,12 @@
       "id": 14,
       "type": "CreateVideo",
       "pos": [
-        2430,
-        400
+        1398,
+        1126
       ],
       "size": [
-        290,
-        120
+        310,
+        114
       ],
       "flags": {},
       "order": 13,
@@ -916,12 +917,12 @@
       "id": 15,
       "type": "SaveVideo",
       "pos": [
-        2780,
-        80
+        1748,
+        854
       ],
       "size": [
-        480,
-        440
+        440,
+        400
       ],
       "flags": {},
       "order": 14,
@@ -958,11 +959,11 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        2216,
+        112
       ],
       "flags": {},
       "order": 15,
@@ -1002,12 +1003,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        774
       ],
       "size": [
-        420,
-        410
+        506,
+        370
       ],
       "flags": {},
       "order": 16,
@@ -1047,12 +1048,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        534
+        0,
+        1168
       ],
       "size": [
-        420,
-        255
+        506,
+        230
       ],
       "flags": {},
       "order": 17,
@@ -1091,12 +1092,12 @@
       "id": 19,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 18,
@@ -1292,10 +1293,10 @@
     {
       "title": "1 · Load MiniMax H3 Models & VAEs",
       "bounding": [
-        -24,
-        -18,
-        468,
-        734
+        0,
+        0,
+        506,
+        666
       ],
       "color": "#263f52",
       "font_size": 22,
@@ -1304,10 +1305,10 @@
     {
       "title": "2 · Multimodal Shot Script (STRING)",
       "bounding": [
-        486,
-        -18,
-        588,
-        684
+        550,
+        0,
+        936,
+        730
       ],
       "color": "#5c4324",
       "font_size": 22,
@@ -1316,10 +1317,10 @@
     {
       "title": "3 · Encode & Video/Audio Latent",
       "bounding": [
-        1116,
-        22,
-        458,
-        524
+        1530,
+        0,
+        476,
+        550
       ],
       "color": "#3e3359",
       "font_size": 22,
@@ -1328,10 +1329,10 @@
     {
       "title": "4 · 20-Step Sampling",
       "bounding": [
-        1616,
-        -18,
-        748,
-        549
+        550,
+        774,
+        776,
+        506
       ],
       "color": "#24473d",
       "font_size": 22,
@@ -1340,10 +1341,10 @@
     {
       "title": "5 · Decode Video + Audio & Save",
       "bounding": [
-        2406,
-        2,
-        878,
-        544
+        1370,
+        774,
+        846,
+        510
       ],
       "color": "#383d47",
       "font_size": 22,
@@ -1353,10 +1354,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.62,
+      "scale": 0.59,
       "offset": [
-        560,
-        220
+        56,
+        254
       ]
     }
   },

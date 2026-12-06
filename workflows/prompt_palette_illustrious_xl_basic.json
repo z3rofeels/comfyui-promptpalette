@@ -1,17 +1,17 @@
 {
-  "last_node_id": 11,
+  "last_node_id": 14,
   "last_link_id": 10,
   "nodes": [
     {
       "id": 1,
       "type": "CheckpointLoaderSimple",
       "pos": [
-        0,
-        220
+        28,
+        80
       ],
       "size": [
-        380,
-        120
+        390,
+        124
       ],
       "flags": {},
       "order": 0,
@@ -55,12 +55,12 @@
       "id": 2,
       "type": "PromptPaletteEditor",
       "pos": [
-        470,
-        60
+        518,
+        80
       ],
       "size": [
-        520,
-        360
+        880,
+        450
       ],
       "flags": {},
       "order": 1,
@@ -373,7 +373,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Noir Gold"
       },
       "widgets_values": [
         "masterpiece, best quality, absurdres, 1boy, solo, handsome man, short dark hair, clean jawline, tailored charcoal blazer over white shirt, standing, natural posture, looking at viewer, soft studio grey background, subtle rim lighting, editorial portrait illustration, crisp linework",
@@ -381,8 +382,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Positive (Booru Tags)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#d8b45f",
+      "bgcolor": "#090909",
       "widgets_values_named": {
         "text": "masterpiece, best quality, absurdres, 1boy, solo, handsome man, short dark hair, clean jawline, tailored charcoal blazer over white shirt, standing, natural posture, looking at viewer, soft studio grey background, subtle rim lighting, editorial portrait illustration, crisp linework",
         "seed": 0,
@@ -396,12 +397,12 @@
       "id": 3,
       "type": "PromptPaletteEditor",
       "pos": [
-        470,
-        490
+        518,
+        580
       ],
       "size": [
-        520,
-        270
+        880,
+        210
       ],
       "flags": {},
       "order": 2,
@@ -687,7 +688,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Noir Gold"
       },
       "widgets_values": [
         "",
@@ -695,8 +697,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Negative (Optional)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#d8b45f",
+      "bgcolor": "#090909",
       "widgets_values_named": {
         "text": "",
         "seed": 0,
@@ -710,12 +712,12 @@
       "id": 4,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1080,
-        60
+        1498,
+        80
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 3,
@@ -760,7 +762,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -775,12 +777,12 @@
       "id": 5,
       "type": "KSampler",
       "pos": [
-        1080,
-        335
+        518,
+        944
       ],
       "size": [
-        340,
-        315
+        380,
+        340
       ],
       "flags": {},
       "order": 4,
@@ -836,12 +838,12 @@
       "id": 6,
       "type": "VAEDecode",
       "pos": [
-        1510,
-        80
+        998,
+        944
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 5,
@@ -879,12 +881,12 @@
       "id": 7,
       "type": "SaveImage",
       "pos": [
-        1510,
-        240
+        1378,
+        944
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 6,
@@ -919,43 +921,55 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1162,
+        112
       ],
       "flags": {},
       "order": 7,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#29213b",
-      "bgcolor": "#171520",
+      "color": "#2e2318",
+      "bgcolor": "#17110c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
-          "title": "ILLUSTRIOUS XL · Character & Tag Studio",
+          "version": 2,
+          "title": "ILLUSTRIOUS XL · Character & Booru Tag Studio",
           "note": "1024 × 1024 · 20 steps · CFG 8.0 · Euler — Built for expressive character illustration with offline Booru tag search.",
-          "color_preset": "plum",
+          "color_preset": "custom",
           "style_variant": "banner",
-          "text_size": "lg"
+          "text_size": "lg",
+          "custom_color": "#eab308",
+          "orientation": "horizontal",
+          "icon": "wand",
+          "text_align": "left"
         }
       },
       "widgets_values": [
-        "ILLUSTRIOUS XL · Character & Tag Studio",
+        "ILLUSTRIOUS XL · Character & Booru Tag Studio",
         "1024 × 1024 · 20 steps · CFG 8.0 · Euler — Built for expressive character illustration with offline Booru tag search.",
-        "plum",
+        "custom",
         "banner",
-        "lg"
+        "lg",
+        "#eab308",
+        "horizontal",
+        "wand",
+        "left"
       ],
       "widgets_values_named": {
-        "title": "ILLUSTRIOUS XL · Character & Tag Studio",
+        "title": "ILLUSTRIOUS XL · Character & Booru Tag Studio",
         "note": "1024 × 1024 · 20 steps · CFG 8.0 · Euler — Built for expressive character illustration with offline Booru tag search.",
-        "color_preset": "plum",
+        "color_preset": "custom",
         "style_variant": "banner",
-        "text_size": "lg"
+        "text_size": "lg",
+        "custom_color": "#eab308",
+        "orientation": "horizontal",
+        "icon": "wand",
+        "text_align": "left"
       }
     },
     {
@@ -963,44 +977,56 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        266
       ],
       "size": [
-        420,
-        370
+        446,
+        390
       ],
       "flags": {},
       "order": 8,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#183038",
-      "bgcolor": "#131a1f",
+      "color": "#311f18",
+      "bgcolor": "#180f0c",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "START HERE · Quick Setup",
-          "note": "1. Place `Illustrious-XL-v2.0.safetensors` (or any Illustrious checkpoint) in `models/checkpoints/`.\n2. Write comma-separated character, outfit, and framing tags in **Positive**.\n3. Add optional quality filters (e.g. `lowres, bad anatomy, blurry`) in **Negative**.\n\n- Standard Illustrious sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
-          "color_preset": "cyan",
+          "note": "- [ ] Place `Illustrious-XL-v2.0.safetensors` in `models/checkpoints/`\n- [ ] Write comma-separated character, outfit & framing tags in **Positive**\n- [ ] Add quality filters (`lowres, bad anatomy, blurry`) in **Negative**\n---\n> Sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
+          "color_preset": "custom",
           "style_variant": "card",
-          "text_size": "md"
+          "text_size": "md",
+          "custom_color": "#f59e0b",
+          "orientation": "horizontal",
+          "icon": "layers",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "START HERE · Quick Setup",
-        "1. Place `Illustrious-XL-v2.0.safetensors` (or any Illustrious checkpoint) in `models/checkpoints/`.\n2. Write comma-separated character, outfit, and framing tags in **Positive**.\n3. Add optional quality filters (e.g. `lowres, bad anatomy, blurry`) in **Negative**.\n\n- Standard Illustrious sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
-        "cyan",
+        "- [ ] Place `Illustrious-XL-v2.0.safetensors` in `models/checkpoints/`\n- [ ] Write comma-separated character, outfit & framing tags in **Positive**\n- [ ] Add quality filters (`lowres, bad anatomy, blurry`) in **Negative**\n---\n> Sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
+        "custom",
         "card",
-        "md"
+        "md",
+        "#f59e0b",
+        "horizontal",
+        "layers",
+        "left"
       ],
       "widgets_values_named": {
         "title": "START HERE · Quick Setup",
-        "note": "1. Place `Illustrious-XL-v2.0.safetensors` (or any Illustrious checkpoint) in `models/checkpoints/`.\n2. Write comma-separated character, outfit, and framing tags in **Positive**.\n3. Add optional quality filters (e.g. `lowres, bad anatomy, blurry`) in **Negative**.\n\n- Standard Illustrious sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
-        "color_preset": "cyan",
+        "note": "- [ ] Place `Illustrious-XL-v2.0.safetensors` in `models/checkpoints/`\n- [ ] Write comma-separated character, outfit & framing tags in **Positive**\n- [ ] Add quality filters (`lowres, bad anatomy, blurry`) in **Negative**\n---\n> Sweet spot: `1024×1024` or `832×1216`, `20–28 steps`, `CFG 5.5–8.0`.",
+        "color_preset": "custom",
         "style_variant": "card",
-        "text_size": "md"
+        "text_size": "md",
+        "custom_color": "#f59e0b",
+        "orientation": "horizontal",
+        "icon": "layers",
+        "text_align": "left"
       }
     },
     {
@@ -1008,56 +1034,68 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        500
+        0,
+        680
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 9,
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "color": "#29213b",
-      "bgcolor": "#171520",
+      "color": "transparent",
+      "bgcolor": "transparent",
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
+          "version": 2,
           "title": "PROMPT PALETTE · Offline Booru Autocomplete",
           "note": "- Start typing any Danbooru/character/wardrobe tag to get instant **offline autocomplete** with category color coding.\n- Open the **Prompt Palette Sidebar** (`Styles` / `Library`) to browse visual references.\n- Select a phrase and scroll or use `(tag:1.15)` to fine-tune emphasis.",
-          "color_preset": "plum",
+          "color_preset": "custom",
           "style_variant": "sticky",
-          "text_size": "sm"
+          "text_size": "sm",
+          "custom_color": "#facc15",
+          "orientation": "horizontal",
+          "icon": "pin",
+          "text_align": "left"
         }
       },
       "widgets_values": [
         "PROMPT PALETTE · Offline Booru Autocomplete",
         "- Start typing any Danbooru/character/wardrobe tag to get instant **offline autocomplete** with category color coding.\n- Open the **Prompt Palette Sidebar** (`Styles` / `Library`) to browse visual references.\n- Select a phrase and scroll or use `(tag:1.15)` to fine-tune emphasis.",
-        "plum",
+        "custom",
         "sticky",
-        "sm"
+        "sm",
+        "#facc15",
+        "horizontal",
+        "pin",
+        "left"
       ],
       "widgets_values_named": {
         "title": "PROMPT PALETTE · Offline Booru Autocomplete",
         "note": "- Start typing any Danbooru/character/wardrobe tag to get instant **offline autocomplete** with category color coding.\n- Open the **Prompt Palette Sidebar** (`Styles` / `Library`) to browse visual references.\n- Select a phrase and scroll or use `(tag:1.15)` to fine-tune emphasis.",
-        "color_preset": "plum",
+        "color_preset": "custom",
         "style_variant": "sticky",
-        "text_size": "sm"
+        "text_size": "sm",
+        "custom_color": "#facc15",
+        "orientation": "horizontal",
+        "icon": "pin",
+        "text_align": "left"
       }
     },
     {
       "id": 11,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 10,
@@ -1071,28 +1109,208 @@
       "properties": {
         "Node name for S&R": "LabelPal",
         "label_pal_v1": {
-          "version": 1,
-          "title": "Prompt Palette: Illustrious XL",
+          "version": 2,
+          "title": "Prompt Palette · ILLUSTRIOUS XL",
           "note": "",
-          "color_preset": "plum",
+          "color_preset": "custom",
           "style_variant": "text",
-          "text_size": "xl"
+          "text_size": "xl",
+          "custom_color": "#facc15",
+          "orientation": "horizontal",
+          "icon": "spark",
+          "text_align": "left"
         }
       },
       "widgets_values": [
-        "Prompt Palette: Illustrious XL",
+        "Prompt Palette · ILLUSTRIOUS XL",
         "",
-        "plum",
+        "custom",
         "text",
-        "xl"
+        "xl",
+        "#facc15",
+        "horizontal",
+        "spark",
+        "left"
       ],
       "widgets_values_named": {
-        "title": "Prompt Palette: Illustrious XL",
+        "title": "Prompt Palette · ILLUSTRIOUS XL",
         "note": "",
-        "color_preset": "plum",
+        "color_preset": "custom",
         "style_variant": "text",
-        "text_size": "xl"
+        "text_size": "xl",
+        "custom_color": "#facc15",
+        "orientation": "horizontal",
+        "icon": "spark",
+        "text_align": "left"
       }
+    },
+    {
+      "id": 12,
+      "type": "LabelPal",
+      "pos": [
+        -88,
+        0
+      ],
+      "size": [
+        64,
+        1364
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "ILLUSTRIOUS XL · BOORU STUDIO · GOLD",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "tape",
+          "text_size": "md",
+          "custom_color": "#facc15",
+          "orientation": "vertical",
+          "icon": "flag",
+          "text_align": "center"
+        }
+      },
+      "widgets_values": [
+        "ILLUSTRIOUS XL · BOORU STUDIO · GOLD",
+        "",
+        "custom",
+        "tape",
+        "md",
+        "#facc15",
+        "vertical",
+        "flag",
+        "center"
+      ],
+      "widgets_values_named": {
+        "title": "ILLUSTRIOUS XL · BOORU STUDIO · GOLD",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "tape",
+        "text_size": "md",
+        "custom_color": "#facc15",
+        "orientation": "vertical",
+        "icon": "flag",
+        "text_align": "center"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 13,
+      "type": "LabelPal",
+      "pos": [
+        1186,
+        -142
+      ],
+      "size": [
+        350,
+        56
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "SDXL · 20 Steps · CFG 8.0 · Booru",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "pill",
+          "text_size": "sm",
+          "custom_color": "#eab308",
+          "orientation": "horizontal",
+          "icon": "sliders",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "SDXL · 20 Steps · CFG 8.0 · Booru",
+        "",
+        "custom",
+        "pill",
+        "sm",
+        "#eab308",
+        "horizontal",
+        "sliders",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "SDXL · 20 Steps · CFG 8.0 · Booru",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "pill",
+        "text_size": "sm",
+        "custom_color": "#eab308",
+        "orientation": "horizontal",
+        "icon": "sliders",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
+    },
+    {
+      "id": 14,
+      "type": "LabelPal",
+      "pos": [
+        1556,
+        -144
+      ],
+      "size": [
+        350,
+        60
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "LabelPal",
+        "label_pal_v1": {
+          "version": 2,
+          "title": "OUTPUT · Illustrious Artwork",
+          "note": "",
+          "color_preset": "custom",
+          "style_variant": "bookmark",
+          "text_size": "sm",
+          "custom_color": "#f59e0b",
+          "orientation": "horizontal",
+          "icon": "rocket",
+          "text_align": "left"
+        }
+      },
+      "widgets_values": [
+        "OUTPUT · Illustrious Artwork",
+        "",
+        "custom",
+        "bookmark",
+        "sm",
+        "#f59e0b",
+        "horizontal",
+        "rocket",
+        "left"
+      ],
+      "widgets_values_named": {
+        "title": "OUTPUT · Illustrious Artwork",
+        "note": "",
+        "color_preset": "custom",
+        "style_variant": "bookmark",
+        "text_size": "sm",
+        "custom_color": "#f59e0b",
+        "orientation": "horizontal",
+        "icon": "rocket",
+        "text_align": "left"
+      },
+      "color": "transparent",
+      "bgcolor": "transparent"
     }
   ],
   "links": [
@@ -1181,60 +1399,60 @@
     {
       "title": "1 · Load Checkpoint",
       "bounding": [
-        -24,
-        142,
-        428,
-        224
+        0,
+        0,
+        446,
+        234
       ],
-      "color": "#263f52",
+      "color": "#4a3c16",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        446,
-        -18,
-        568,
-        804
+        490,
+        0,
+        936,
+        820
       ],
-      "color": "#5c4324",
+      "color": "#594718",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "3 · Canvas Size",
       "bounding": [
-        1056,
-        -18,
-        388,
-        249
+        1470,
+        0,
+        436,
+        610
       ],
-      "color": "#3e3359",
+      "color": "#473915",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "4 · Sample",
       "bounding": [
-        1056,
-        257,
-        388,
-        419
+        490,
+        864,
+        436,
+        450
       ],
-      "color": "#24473d",
+      "color": "#524219",
       "font_size": 22,
       "flags": {}
     },
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1486,
-        2,
-        448,
-        684
+        970,
+        864,
+        936,
+        500
       ],
-      "color": "#383d47",
+      "color": "#3d3114",
       "font_size": 22,
       "flags": {}
     }
@@ -1242,10 +1460,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.75,
+      "scale": 0.61,
       "offset": [
-        560,
-        220
+        144,
+        254
       ]
     }
   },

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from .workspace_generation import WorkspaceGeneration, read_runtime
+from .workspace_generation import WorkspaceGeneration, merge_variables, read_runtime, read_runtime_variables
 from .upstream_input_eval import evaluate_upstream_text
 
 import asyncio
@@ -19,7 +19,7 @@ from typing import Any
 from aiohttp import web
 from server import PromptServer
 
-from .clip_tokenizer import count_clip_tokens
+from .clip_tokenizer import count_clip_tokens, inspect_token_budget
 from .prompt_exploration import capture_selection
 from .prompt_diagnostics import (
     detect_model_syntax_mismatches,
@@ -31,11 +31,12 @@ from .prompt_diagnostics import (
 from .positive_antonyms import apply_positive_antonyms
 from .wildcard_index import get_index, peek_index
 from .wildcard_resolver import WildcardResolver
-from .booru_database import active_db_path, normalize_lookup, normalize_tag
+from .booru_database import active_db_path, get_related_tags, get_tag_category_tree, normalize_lookup, normalize_tag
 from . import style_indexes
 from .image_prompt_import import import_image_prompts, MAX_IMPORT_BYTES
 from .feature_store import require_same_origin, user_store
 from . import lora_support
+from . import spatial_lora_router
 from .lora_previews import MEDIA_TYPES, media_dimensions
 
 logger = logging.getLogger(__name__)
@@ -749,6 +750,74 @@ async def lookup_booru_tags(request):
     return web.json_response({"categories": categories})
 
 
+MAX_BOORU_RELATED_EXISTING = 400
+MAX_BOORU_RELATED_LIMIT = 120
+
+
+def _parse_related_limit(raw: Any, default: int = 64) -> int:
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return default
+    return max(1, min(MAX_BOORU_RELATED_LIMIT, value))
+
+
+@routes.post("/prompt_palette/booru_related")
+async def related_booru_tags_post(request):
+    require_same_origin(request)
+    try:
+        data = await _read_json_object(request, 128 * 1024)
+        tag = str(data.get("tag") or "").strip()[:MAX_BOORU_LOOKUP_TAG_CHARS]
+        if not tag:
+            return web.json_response({"found": False, "seed": None, "items": [], "groups": [], "folders": []})
+        raw_existing = data.get("existing_tags")
+        existing: list[str] = []
+        if isinstance(raw_existing, list):
+            for item in raw_existing[:MAX_BOORU_RELATED_EXISTING]:
+                if isinstance(item, str) and len(item) <= MAX_BOORU_LOOKUP_TAG_CHARS:
+                    existing.append(item)
+        limit = _parse_related_limit(data.get("limit"), 64)
+        result = await asyncio.to_thread(get_related_tags, tag, existing, limit)
+    except ValueError as exc:
+        return _error(str(exc))
+    except Exception:
+        logger.exception("Could not fetch related booru tags")
+        return _error("couldn't fetch related booru tags", 500)
+    return web.json_response(result)
+
+
+@routes.get("/prompt_palette/booru_related")
+async def related_booru_tags_get(request):
+    try:
+        tag = str(request.rel_url.query.get("tag", "")).strip()[:MAX_BOORU_LOOKUP_TAG_CHARS]
+        if not tag:
+            return web.json_response({"found": False, "seed": None, "items": [], "groups": [], "folders": []})
+        raw_existing = str(request.rel_url.query.get("existing", ""))
+        existing = [
+            part.strip()[:MAX_BOORU_LOOKUP_TAG_CHARS]
+            for part in raw_existing.split(",")
+            if part.strip()
+        ][:MAX_BOORU_RELATED_EXISTING]
+        limit = _parse_related_limit(request.rel_url.query.get("limit"), 64)
+        result = await asyncio.to_thread(get_related_tags, tag, existing, limit)
+    except ValueError as exc:
+        return _error(str(exc))
+    except Exception:
+        logger.exception("Could not fetch related booru tags")
+        return _error("couldn't fetch related booru tags", 500)
+    return web.json_response(result)
+
+
+@routes.get("/prompt_palette/booru_tree")
+async def booru_category_tree_get(_request):
+    try:
+        result = await asyncio.to_thread(get_tag_category_tree)
+    except Exception:
+        logger.exception("Could not fetch booru category tree")
+        return _error("couldn't fetch booru category tree", 500)
+    return web.json_response(result)
+
+
 _CUSTOM_WORD_LOCK = threading.Lock()
 MAX_CUSTOM_WORD_CHARS = 500
 MAX_CUSTOM_WORD_ALIAS_CHARS = 2000
@@ -1334,6 +1403,7 @@ async def resolve_prompt(request):
         seed = _bounded_int(data.get("seed", 0), "seed")
         mode = data.get("mode", "entire text as one")
         vars_in = data.get("vars_in", "")
+        model_profile = _bounded_text(data.get("model_profile", "auto"), "model_profile", MAX_NAME_CHARS) if data.get("model_profile") else "auto"
         if not isinstance(vars_in, (str, dict, list)) and vars_in is not None:
             raise ValueError("invalid vars_in payload")
         positive_antonyms = data.get("positive_antonyms", False)
@@ -1367,11 +1437,12 @@ async def resolve_prompt(request):
         if index is not None:
             index._ensure_fresh()
             view = index.preview_view()
-            if workspace_payload is not None and workspace_payload["positive"] == text:
-                workspace_rt = WorkspaceGeneration(view, workspace_payload, preview=True, initial_variables=vars_in)
+            effective_vars = merge_variables(read_runtime_variables(workspace_runtime_raw), vars_in)
+            if workspace_payload is not None and workspace_payload["positive"] == text and workspace_payload.get("fields"):
+                workspace_rt = WorkspaceGeneration(view, workspace_payload, preview=True, initial_variables=effective_vars)
                 resolved, _ = workspace_rt.resolve(workspace_payload["positive"], seed, mode)
             else:
-                resolver = WildcardResolver(view, initial_variables=vars_in)
+                resolver = WildcardResolver(view, initial_variables=effective_vars)
                 resolved = (
                     "\n".join(resolver.resolve_lines(text, seed=seed))
                     if mode == "line by line"
@@ -1387,8 +1458,8 @@ async def resolve_prompt(request):
         elif resolver is not None:
             response["variables"] = resolver.export_variables()
             response["branch_selections"] = resolver.branch_selections
-        clean_for_tokens, lora_records = lora_support.extract(resolved)
-        token_stats = count_clip_tokens(resolved)
+        clean_for_tokens, lora_records = _extract_prompt_and_spatial_loras(resolved, source="positive")
+        token_stats = inspect_token_budget(clean_for_tokens if lora_records else resolved, profile=model_profile)
         if token_stats is not None:
             response["token_stats"] = token_stats
         available_embeddings = _available_embeddings() if "embedding:" in resolved else None
@@ -1424,11 +1495,30 @@ def _available_embeddings() -> list[str] | None:
         return None
 
 
+def _extract_prompt_and_spatial_loras(text: str, source: str = "positive") -> tuple[str, list[dict[str, Any]]]:
+    clean_text, records = lora_support.extract(text, source=source)
+    if source == "positive":
+        plan = spatial_lora_router.extract_spatial_lora_plan(clean_text)
+        if plan is not None:
+            clean_text = plan.clean_prompt_json
+            for item in plan.items:
+                records.append({
+                    "name": item.lora_name,
+                    "weight": item.strength_model,
+                    "model_strength": item.strength_model,
+                    "clip_strength": item.strength_clip,
+                    "source": f"spatial_box_{item.index + 1}",
+                    "spatial": True,
+                    "status": "pending",
+                })
+    return clean_text, records
+
+
 def _preflight_summary(text: str, negative_text: str = "", target_profile: str = "") -> dict[str, Any]:
     combined = f"{text}\n{negative_text}" if negative_text else text
     available_emb = _available_embeddings() if "embedding:" in combined else None
     embeddings = inspect_embeddings(combined, available_emb) if "embedding:" in combined else []
-    clean_pos, pos_loras = lora_support.extract(text, source="positive")
+    clean_pos, pos_loras = _extract_prompt_and_spatial_loras(text, source="positive")
     _, neg_loras = lora_support.extract(negative_text, source="negative") if negative_text else ("", [])
     lora_records = (pos_loras + neg_loras)[:64]
     missing_loras: list[dict[str, Any]] = []
@@ -1477,6 +1567,11 @@ async def inspect_prompt(request):
         mode = data.get("mode", "entire text as one")
         resolve = data.get("resolve", True)
         target_profile = _bounded_text(data.get("target_profile", ""), "target_profile", MAX_NAME_CHARS) if data.get("target_profile") else ""
+        vars_in = data.get("vars_in", "")
+        if not isinstance(vars_in, (str, dict, list)) and vars_in is not None:
+            raise ValueError("invalid vars_in payload")
+        workspace_runtime_raw = data.get("workspace_runtime")
+        effective_vars = merge_variables(read_runtime_variables(workspace_runtime_raw), vars_in)
         raw_fields = data.get("fields")
         fields_input: list[dict[str, str]] = []
         if isinstance(raw_fields, list):
@@ -1500,16 +1595,19 @@ async def inspect_prompt(request):
             # Share the resolver, isolated preview cursors and Weight Controller parser.
             # Inspecting never advances a user's sequential wildcard or patches a model.
             from .nodes import PromptPaletteWeightController
-            resolver = WildcardResolver(index.preview_view()) if index is not None else None
+            resolver = WildcardResolver(index.preview_view(), initial_variables=effective_vars) if index is not None else None
             resolved = text if not resolve else "\n".join(resolver.resolve_lines(text, seed=seed)) if mode == "line by line" else resolver.resolve(text, seed=seed)
             available = _available_embeddings()
+            clean_resolved, lora_records = _extract_prompt_and_spatial_loras(resolved, source="positive")
+            token_profile = target_profile or "auto"
+            token_stats = inspect_token_budget(clean_resolved if lora_records else resolved, profile=token_profile, include_layout=True)
             result = inspect_resolved_prompt(
                 resolved,
                 PromptPaletteWeightController._parse_weighted_segments(resolved),
                 available,
                 target_profile=target_profile,
+                token_budget=token_stats,
             )
-            clean_resolved, lora_records = lora_support.extract(resolved)
             missing_loras: list[dict[str, Any]] = []
             if lora_records:
                 lora_names = lora_support.catalog()
@@ -1527,16 +1625,17 @@ async def inspect_prompt(request):
                 c_resolved = c_raw
                 if resolver is not None and resolve:
                     try:
-                        c_resolved = WildcardResolver(index.preview_view()).resolve(c_raw, seed=seed)
+                        c_resolved = WildcardResolver(index.preview_view(), initial_variables=effective_vars).resolve(c_raw, seed=seed)
                     except Exception:
                         c_resolved = c_raw
                 c_clean, _ = lora_support.extract(c_resolved)
-                c_stats = count_clip_tokens(c_clean) if c_clean.strip() else {"tokens": 0}
+                c_stats = inspect_token_budget(c_clean, profile=token_profile) if c_clean.strip() else {"tokens": 0, "estimated": False}
                 clause_tokens.append({
                     "start": c_start,
                     "end": c_end,
                     "text": c_raw[:240],
                     "tokens": c_stats["tokens"] if c_stats else None,
+                    "estimated": bool(c_stats.get("estimated")) if c_stats else True,
                 })
             result["clause_tokens"] = clause_tokens
 
@@ -1547,20 +1646,21 @@ async def inspect_prompt(request):
                     f_res = f_raw
                     if resolver is not None and resolve and f_raw.strip():
                         try:
-                            f_res = WildcardResolver(index.preview_view()).resolve(f_raw, seed=seed)
+                            f_res = WildcardResolver(index.preview_view(), initial_variables=effective_vars).resolve(f_raw, seed=seed)
                         except Exception:
                             f_res = f_raw
                     f_clean, _ = lora_support.extract(f_res)
-                    f_stats = count_clip_tokens(f_clean) if f_clean.strip() else {"tokens": 0}
+                    f_stats = inspect_token_budget(f_clean, profile=token_profile) if f_clean.strip() else {"tokens": 0, "estimated": False}
                     field_tokens.append({
                         "id": f_item["id"],
                         "label": f_item["label"],
                         "tokens": f_stats["tokens"] if f_stats else None,
+                        "estimated": bool(f_stats.get("estimated")) if f_stats else True,
                     })
                 result["field_tokens"] = field_tokens
 
             result.update({"resolved": resolved,
-                           "token_stats": count_clip_tokens(clean_resolved if lora_records else resolved, include_layout=True),
+                           "token_stats": token_stats,
                            "variables": [{"name": name, "value": str(value)} for name, (kind, value) in (resolver.variables.items() if resolver else []) if kind == "resolved"][:64]})
             return result
 

@@ -6,12 +6,12 @@
       "id": 1,
       "type": "CheckpointLoaderSimple",
       "pos": [
-        0,
-        220
+        28,
+        80
       ],
       "size": [
-        380,
-        120
+        390,
+        124
       ],
       "flags": {},
       "order": 0,
@@ -55,12 +55,12 @@
       "id": 2,
       "type": "PromptPaletteEditor",
       "pos": [
-        470,
-        60
+        518,
+        80
       ],
       "size": [
-        520,
-        360
+        880,
+        450
       ],
       "flags": {},
       "order": 1,
@@ -375,7 +375,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Root Beer"
       },
       "widgets_values": [
         "Professional studio portrait of a handsome man, calm confident gaze, soft large key light from camera left, subtle rim light, warm grey background, 85mm lens, shallow depth of field, realistic skin texture, restrained color grading",
@@ -383,8 +384,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Positive",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#e1a15a",
+      "bgcolor": "#301606",
       "widgets_values_named": {
         "text": "Professional studio portrait of a handsome man, calm confident gaze, soft large key light from camera left, subtle rim light, warm grey background, 85mm lens, shallow depth of field, realistic skin texture, restrained color grading",
         "seed": 0,
@@ -398,12 +399,12 @@
       "id": 3,
       "type": "PromptPaletteEditor",
       "pos": [
-        470,
-        490
+        518,
+        580
       ],
       "size": [
-        520,
-        270
+        880,
+        210
       ],
       "flags": {},
       "order": 2,
@@ -689,7 +690,8 @@
           "path": "",
           "baseline": "",
           "settingsTab": "fields"
-        }
+        },
+        "prompt_palette_ui_theme": "Root Beer"
       },
       "widgets_values": [
         "",
@@ -697,8 +699,8 @@
         "entire text as one"
       ],
       "title": "Prompt Palette — Negative (Optional)",
-      "color": "#332617",
-      "bgcolor": "#191613",
+      "color": "#e1a15a",
+      "bgcolor": "#301606",
       "widgets_values_named": {
         "text": "",
         "seed": 0,
@@ -712,12 +714,12 @@
       "id": 4,
       "type": "PromptPaletteResolutionSelector",
       "pos": [
-        1080,
-        60
+        1498,
+        80
       ],
       "size": [
-        320,
-        290
+        380,
+        500
       ],
       "flags": {},
       "order": 3,
@@ -762,7 +764,7 @@
         1,
         true
       ],
-      "title": "Resolution Selector · 1024 × 1024",
+      "title": "ResPal · 1024 × 1024",
       "color": "#2a223d",
       "bgcolor": "#181522",
       "widgets_values_named": {
@@ -777,12 +779,12 @@
       "id": 5,
       "type": "KSampler",
       "pos": [
-        1080,
-        335
+        518,
+        944
       ],
       "size": [
-        340,
-        315
+        380,
+        340
       ],
       "flags": {},
       "order": 4,
@@ -838,12 +840,12 @@
       "id": 6,
       "type": "VAEDecode",
       "pos": [
-        1510,
-        80
+        998,
+        944
       ],
       "size": [
-        400,
-        90
+        340,
+        96
       ],
       "flags": {},
       "order": 5,
@@ -881,12 +883,12 @@
       "id": 7,
       "type": "SaveImage",
       "pos": [
-        1510,
-        240
+        1378,
+        944
       ],
       "size": [
-        400,
-        420
+        500,
+        390
       ],
       "flags": {},
       "order": 6,
@@ -921,11 +923,11 @@
       "title": "LabelPal · Workflow Overview",
       "pos": [
         0,
-        -186
+        -148
       ],
       "size": [
-        1060,
-        118
+        1906,
+        112
       ],
       "flags": {},
       "order": 7,
@@ -965,12 +967,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Start Here",
       "pos": [
-        -490,
-        60
+        0,
+        266
       ],
       "size": [
-        420,
-        370
+        446,
+        390
       ],
       "flags": {},
       "order": 8,
@@ -984,7 +986,7 @@
         "label_pal_v1": {
           "version": 1,
           "title": "START HERE · Quick Setup",
-          "note": "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **Resolution Selector** (`832×1216` portrait or `1216×832` widescreen).",
+          "note": "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **ResPal** (`832×1216` portrait or `1216×832` widescreen).",
           "color_preset": "cyan",
           "style_variant": "card",
           "text_size": "md"
@@ -992,14 +994,14 @@
       },
       "widgets_values": [
         "START HERE · Quick Setup",
-        "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **Resolution Selector** (`832×1216` portrait or `1216×832` widescreen).",
+        "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **ResPal** (`832×1216` portrait or `1216×832` widescreen).",
         "cyan",
         "card",
         "md"
       ],
       "widgets_values_named": {
         "title": "START HERE · Quick Setup",
-        "note": "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **Resolution Selector** (`832×1216` portrait or `1216×832` widescreen).",
+        "note": "1. Select `sd_xl_base_1.0.safetensors` (or your favorite SDXL checkpoint) in `models/checkpoints/`.\n2. Edit your scene in **Prompt Palette — Positive** and add optional exclusions in **Negative**.\n3. Press **Run** (`Ctrl/Cmd + Enter`) to generate and save to `output/PromptPalette_SDXL*`.\n\n- Change aspect ratio anytime in **ResPal** (`832×1216` portrait or `1216×832` widescreen).",
         "color_preset": "cyan",
         "style_variant": "card",
         "text_size": "md"
@@ -1010,12 +1012,12 @@
       "type": "LabelPal",
       "title": "LabelPal · Prompting Tip",
       "pos": [
-        -490,
-        500
+        0,
+        680
       ],
       "size": [
-        420,
-        255
+        446,
+        250
       ],
       "flags": {},
       "order": 9,
@@ -1054,12 +1056,12 @@
       "id": 11,
       "type": "LabelPal",
       "pos": [
-        -490,
-        -264
+        0,
+        -268
       ],
       "size": [
-        1550,
-        58
+        1440,
+        104
       ],
       "flags": {},
       "order": 10,
@@ -1183,10 +1185,10 @@
     {
       "title": "1 · Load Checkpoint",
       "bounding": [
-        -24,
-        142,
-        428,
-        224
+        0,
+        0,
+        446,
+        234
       ],
       "color": "#263f52",
       "font_size": 22,
@@ -1195,10 +1197,10 @@
     {
       "title": "2 · Write & Customize Prompt",
       "bounding": [
-        446,
-        -18,
-        568,
-        804
+        490,
+        0,
+        936,
+        820
       ],
       "color": "#5c4324",
       "font_size": 22,
@@ -1207,10 +1209,10 @@
     {
       "title": "3 · Canvas Size",
       "bounding": [
-        1056,
-        -18,
-        388,
-        249
+        1470,
+        0,
+        436,
+        610
       ],
       "color": "#3e3359",
       "font_size": 22,
@@ -1219,10 +1221,10 @@
     {
       "title": "4 · Sample",
       "bounding": [
-        1056,
-        257,
-        388,
-        419
+        490,
+        864,
+        436,
+        450
       ],
       "color": "#24473d",
       "font_size": 22,
@@ -1231,10 +1233,10 @@
     {
       "title": "5 · Decode & Output",
       "bounding": [
-        1486,
-        2,
-        448,
-        684
+        970,
+        864,
+        936,
+        500
       ],
       "color": "#383d47",
       "font_size": 22,
@@ -1244,10 +1246,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.75,
+      "scale": 0.61,
       "offset": [
-        560,
-        220
+        56,
+        254
       ]
     }
   },

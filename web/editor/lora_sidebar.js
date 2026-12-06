@@ -21,10 +21,10 @@ export function createLoraSidebar(host, { target, selection, presentation, uiSca
     return selection();
   }
   function syncUiState(t) {
-    hint.textContent = !captured ? "Browse your local LoRAs. Choose a target below to insert or test."
+    hint.textContent = !captured ? "Browse & inspect your local LoRAs. Choose a target below to activate or audition."
       : t?.handlers.sidebarRequiresResolvedText
       ? "Text insertion only. This field needs a compatible LoRA loader; Palette’s patched MODEL/CLIP outputs apply LoRAs."
-      : "Select LoRAs to build a stack or strength trial. Use the active deck to swap, mute or edit strengths.";
+      : "Click any LoRA to inspect, + Add to activate, or open Deck / Audition Lab above.";
   }
   function refresh(force = false) {
     if (!active) return;
